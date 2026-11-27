@@ -1,6 +1,6 @@
 # Credits & Licenses — Adhan DZ (الأذان الجزائر)
 
-**Developer / المطوّر:** ضياء لطرش — Diaa Latrach
+**Developer / المطوّر:** ضياء لطرش — Dhyaa Latrech
 **GitHub:** https://github.com/diaa-latrach/adhan-dz
 **License:** MIT © 2026 ضياء لطرش (Diaa Latrach)
 
