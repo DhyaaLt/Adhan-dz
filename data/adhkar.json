@@ -1,0 +1,308 @@
+[
+  {
+    "id": "after-adhan-1",
+    "category": "after_adhan",
+    "textAr": "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ",
+    "source": "صحيح البخاري (614) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Ô Allah, Seigneur de cet appel parfait et de la prière qui va être accomplie, accorde à Mouhammad al-Wasila et le mérite suprême, et ressuscite-le au rang loué que Tu lui as promis.",
+    "textEn": "O Allah, Lord of this perfect call and established prayer, grant Muhammad al-Wasilah and excellence, and raise him to the praiseworthy station that You have promised him."
+  },
+  {
+    "id": "morning-kursi",
+    "category": "morning",
+    "textAr": "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+    "source": "القرآن الكريم - سورة البقرة (2:255) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Allah ! Point de divinité à part Lui, le Vivant, Celui qui subsiste par Lui-même (Al-Qayyoum). Ni somnolence ni sommeil ne Le saisissent...",
+    "textEn": "Allah - there is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep..."
+  },
+  {
+    "id": "morning-asbahna",
+    "category": "morning",
+    "textAr": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ",
+    "source": "صحيح مسلم (2723) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Nous voici au matin et la royauté appartient à Allah, louange à Allah. Il n'y a de divinité qu'Allah, Unique, sans associé...",
+    "textEn": "We have reached the morning and at this very time all sovereignty belongs to Allah, and all praise is for Allah. None has the right to be worshipped except Allah alone..."
+  },
+  {
+    "id": "morning-sayyid-istighfar",
+    "category": "morning",
+    "textAr": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+    "source": "صحيح البخاري (6306) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Ô Allah, Tu es mon Seigneur, il n'y a de divinité que Toi. Tu m'as créé et je suis Ton serviteur...",
+    "textEn": "O Allah, You are my Lord, none has the right to be worshipped except You. You created me and I am Your servant..."
+  },
+  {
+    "id": "morning-bismillah",
+    "category": "morning",
+    "textAr": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+    "source": "سنن أبي داود (5088) والترمذي (3388) - صحيح / حصن المسلم",
+    "repetitions": 3,
+    "textFr": "Au nom d'Allah, dont le nom empêche toute chose sur terre et au ciel de nuire, et Il est l'Audient, l'Omniscient.",
+    "textEn": "In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing."
+  },
+  {
+    "id": "evening-amsayna",
+    "category": "evening",
+    "textAr": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا",
+    "source": "صحيح مسلم (2723) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Nous voici au soir et la royauté appartient à Allah, louange à Allah...",
+    "textEn": "We have reached the evening and at this very time all sovereignty belongs to Allah, and all praise is for Allah..."
+  },
+  {
+    "id": "evening-kalimat",
+    "category": "evening",
+    "textAr": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+    "source": "صحيح مسلم (2708) / حصن المسلم",
+    "repetitions": 3,
+    "textFr": "Je cherche protection auprès des paroles parfaites d'Allah contre le mal de ce qu'Il a créé.",
+    "textEn": "I seek refuge in the perfect words of Allah from the evil of what He has created."
+  },
+  {
+    "id": "evening-afiyah",
+    "category": "evening",
+    "textAr": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي",
+    "source": "سنن أبي داود (5074) وابن ماجه (3871) - صحيح / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Ô Allah, je Te demande le bien-être ici-bas et dans l'au-delà. Ô Allah, je Te demande le pardon et la préservation dans ma religion, ma vie, ma famille et mes biens.",
+    "textEn": "O Allah, I ask You for well-being in this world and the Hereafter. O Allah, I ask You for pardon and well-being in my religion, my worldly affairs, my family, and my wealth."
+  },
+  {
+    "id": "post-prayer-salam",
+    "category": "post_prayer",
+    "textAr": "أَسْتَغْفِرُ اللَّهَ (ثَلَاثًا) اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+    "source": "صحيح مسلم (591) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Je demande pardon à Allah (3 fois). Ô Allah, Tu es la Paix et la paix vient de Toi. Béni sois-Tu, ô Détenteur de la Majesté et de la Générosité.",
+    "textEn": "I seek Allah's forgiveness (three times). O Allah, You are Peace and from You comes peace. Blessed are You, O Possessor of Majesty and Honor."
+  },
+  {
+    "id": "post-prayer-tahlil",
+    "category": "post_prayer",
+    "textAr": "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، اللَّهُمَّ لَا مَانِعَ لِمَا أَعْطَيْتَ، وَلَا مُعْطِيَ لِمَا مَنَعْتَ، وَلَا يَنْفَعُ ذَا الْجَدِّ مِنْكَ الْجَدُّ",
+    "source": "صحيح البخاري (844) وصحيح مسلم (593)",
+    "repetitions": 1,
+    "textFr": "Il n'y a de divinité qu'Allah, Unique, sans associé. À Lui la royauté et la louange et Il est Omnipotent. Ô Allah, nul ne peut retenir ce que Tu donnes ni donner ce que Tu retiens.",
+    "textEn": "None has the right to be worshipped except Allah alone, without partner. To Him belongs all sovereignty and praise, and He is over all things omnipotent."
+  },
+  {
+    "id": "post-prayer-tasbih33",
+    "category": "post_prayer",
+    "textAr": "سُبْحَانَ اللَّهِ (33)، وَالْحَمْدُ لِلَّهِ (33)، وَاللَّهُ أَكْبَرُ (33)، ثُمَّ تَمَامَ الْمِائَةِ: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+    "source": "صحيح مسلم (597)",
+    "repetitions": 1,
+    "textFr": "Gloire à Allah (33), Louange à Allah (33), Allah est le Plus Grand (33), puis pour compléter la centaine : Il n'y a de divinité qu'Allah, Unique...",
+    "textEn": "Glory be to Allah (33), Praise be to Allah (33), Allah is the Greatest (33), completing the hundred with: None has the right to be worshipped except Allah alone..."
+  },
+  {
+    "id": "tasbih-1",
+    "category": "tasbih_istighfar",
+    "textAr": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+    "source": "صحيح البخاري (6406) وصحيح مسلم (2694)",
+    "repetitions": 1,
+    "textFr": "Gloire et louange à Allah, gloire à Allah le Tout-Puissant.",
+    "textEn": "Glory and praise be to Allah, glory be to Allah the Almighty."
+  },
+  {
+    "id": "tasbih-hawqalah",
+    "category": "tasbih_istighfar",
+    "textAr": "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
+    "source": "صحيح البخاري (4205) وصحيح مسلم (2704)",
+    "repetitions": 1,
+    "textFr": "Il n'y a de force ni de puissance qu'en Allah.",
+    "textEn": "There is no might nor power except through Allah."
+  },
+  {
+    "id": "tasbih-salawat",
+    "category": "tasbih_istighfar",
+    "textAr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+    "source": "صحيح البخاري (3370) وصحيح مسلم (406)",
+    "repetitions": 1,
+    "textFr": "Ô Allah, prie sur Mouhammad et sur la famille de Mouhammad, comme Tu as prié sur Ibrahim et sur la famille d'Ibrahim...",
+    "textEn": "O Allah, send prayers upon Muhammad and upon the family of Muhammad, as You sent prayers upon Ibrahim and upon the family of Ibrahim..."
+  },
+  {
+    "id": "tasbih-baqiyat",
+    "category": "tasbih_istighfar",
+    "textAr": "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَلَا إِلَهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ",
+    "source": "صحيح مسلم (2695)",
+    "repetitions": 1,
+    "textFr": "Gloire à Allah, louange à Allah, il n'y a de divinité qu'Allah, et Allah est le Plus Grand.",
+    "textEn": "Glory be to Allah, praise be to Allah, there is no deity except Allah, and Allah is the Greatest."
+  },
+  {
+    "id": "friday-kahf",
+    "category": "friday",
+    "textAr": "تَذْكِيرُ يَوْمِ الْجُمُعَةِ: قِرَاءَةُ سُورَةِ الْكَهْفِ — «مَنْ قَرَأَ سُورَةَ الْكَهْفِ فِي يَوْمِ الْجُمُعَةِ أَضَاءَ لَهُ مِنَ النُّورِ مَا بَيْنَ الْجُمُعَتَيْنِ»",
+    "source": "المستدرك للحاكم (2/399) والبيهقي — صححه الألباني في صحيح الجامع (6470)",
+    "repetitions": 1,
+    "textFr": "Rappel du vendredi : la lecture de la sourate Al-Kahf illumine le croyant d'une lumière entre les deux vendredis.",
+    "textEn": "Friday reminder: Whoever recites Surah Al-Kahf on Friday will have a light shining for him between the two Fridays."
+  },
+  {
+    "id": "friday-salawat",
+    "category": "friday",
+    "textAr": "أَكْثِرُوا مِنَ الصَّلَاةِ عَلَى النَّبِيِّ ﷺ فِي يَوْمِ الْجُمُعَةِ: «إِنَّ مِنْ أَفْضَلِ أَيَّامِكُمْ يَوْمَ الْجُمُعَةِ فَأَكْثِرُوا عَلَيَّ مِنَ الصَّلَاةِ فِيهِ»",
+    "source": "سنن أبي داود (1047) والنسائي (1374) — صحيح",
+    "repetitions": 1,
+    "textFr": "Multipliez les prières sur le Prophète ﷺ le vendredi, car c'est l'un des meilleurs de vos jours.",
+    "textEn": "Send abundant blessings upon the Prophet ﷺ on Friday, for it is among the best of your days."
+  },
+  {
+    "id": "friday-hour",
+    "category": "friday",
+    "textAr": "تَحَرَّوْا سَاعَةَ الْإِجَابَةِ فِي آخِرِ سَاعَةٍ بَعْدَ الْعَصْرِ يَوْمَ الْجُمُعَةِ: «فِيهِ سَاعَةٌ لَا يُوَافِقُهَا عَبْدٌ مُسْلِمٌ، وَهُوَ قَائِمٌ يُصَلِّي، يَسْأَلُ اللَّهَ تَعَالَى شَيْئًا، إِلَّا أَعْطَاهُ إِيَّاهُ»",
+    "source": "صحيح البخاري (935) وصحيح مسلم (852) وأبو داود (1048)",
+    "repetitions": 1,
+    "textFr": "Recherchez l'heure d'exaucement des invocations le vendredi (en particulier la dernière heure après l'Asr).",
+    "textEn": "Seek the hour of answered supplication on Friday (especially the final hour after Asr)."
+  },
+  {
+    "id": "sleep-bismika",
+    "category": "sleep",
+    "textAr": "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+    "source": "صحيح البخاري (6324) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "En Ton nom, ô Allah, je meurs et je vis.",
+    "textEn": "In Your name, O Allah, I die and I live."
+  },
+  {
+    "id": "sleep-janbi",
+    "category": "sleep",
+    "textAr": "بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِنْ أَمْسَكْتَ نَفْسِي فَارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ",
+    "source": "صحيح البخاري (6320) وصحيح مسلم (2714) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "En Ton nom, ô mon Seigneur, je pose mon flanc, et c'est par Toi que je le relève...",
+    "textEn": "In Your name, my Lord, I lie down, and in Your name I rise..."
+  },
+  {
+    "id": "wakeup-alhamdulillah",
+    "category": "wakeup",
+    "textAr": "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+    "source": "صحيح البخاري (6312) / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Louange à Allah qui nous a rendu la vie après nous avoir fait mourir, et c'est vers Lui que se fera la résurrection.",
+    "textEn": "All praise is for Allah who gave us life after having taken it from us, and unto Him is the resurrection."
+  },
+  {
+    "id": "wakeup-afani",
+    "category": "wakeup",
+    "textAr": "الْحَمْدُ لِلَّهِ الَّذِي عَافَانِي فِي جَسَدِي، وَرَدَّ عَلَيَّ رُوحِي، وَأَذِنَ لِي بِذِكْرِهِ",
+    "source": "سنن الترمذي (3401) — حسن / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "Louange à Allah qui a préservé mon corps, m'a rendu mon âme et m'a permis de L'évoquer.",
+    "textEn": "All praise is for Allah who restored my body's health, returned my soul to me, and permitted me to remember Him."
+  },
+  {
+    "id": "quran-rabbana-hasanah",
+    "category": "quran_duas",
+    "textAr": "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+    "source": "القرآن الكريم - سورة البقرة (2:201)",
+    "repetitions": 1,
+    "textFr": "Seigneur ! Accorde-nous une belle part ici-bas, et une belle part aussi dans l'au-delà ; et protège-nous du châtiment du Feu.",
+    "textEn": "Our Lord, give us in this world that which is good and in the Hereafter that which is good and protect us from the punishment of the Fire."
+  },
+  {
+    "id": "quran-rabbana-tuzigh",
+    "category": "quran_duas",
+    "textAr": "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً ۚ إِنَّكَ أَنْتَ الْوَهَّابُ",
+    "source": "القرآن الكريم - سورة آل عمران (3:8)",
+    "repetitions": 1,
+    "textFr": "Seigneur ! Ne laisse pas dévier nos cœurs après que Tu nous aies guidés ; et accorde-nous Ta miséricorde. C'est Toi, certes, le Grand Donateur !",
+    "textEn": "Our Lord, let not our hearts deviate after You have guided us and grant us from Yourself mercy. Indeed, You are the Bestower."
+  },
+  {
+    "id": "quran-rabbana-hab-lana",
+    "category": "quran_duas",
+    "textAr": "رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا",
+    "source": "القرآن الكريم - سورة الفرقان (25:74)",
+    "repetitions": 1,
+    "textFr": "Seigneur, donne-nous, en nos épouses et nos descendants, la joie des yeux, et fais de nous un guide pour les pieux.",
+    "textEn": "Our Lord, grant us from among our wives and offspring comfort to our eyes and make us an example for the righteous."
+  },
+  {
+    "id": "quran-rabbij-alni",
+    "category": "quran_duas",
+    "textAr": "رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي ۚ رَبَّنَا وَتَقَبَّلْ دُعَاءِ ۝ رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ",
+    "source": "القرآن الكريم - سورة إبراهيم (14:40-41)",
+    "repetitions": 1,
+    "textFr": "Ô mon Seigneur ! Fais que j'accomplisse assidûment la Salat ainsi qu'une partie de ma descendance ; exauce ma prière, ô notre Seigneur !",
+    "textEn": "My Lord, make me an establisher of prayer, and from my descendants. Our Lord, and accept my supplication."
+  },
+  {
+    "id": "quran-yunus",
+    "category": "quran_duas",
+    "textAr": "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",
+    "source": "القرآن الكريم - سورة الأنبياء (21:87)",
+    "repetitions": 1,
+    "textFr": "Point de divinité à part Toi ! Pureté à Toi ! J'ai été vraiment du nombre des injustes.",
+    "textEn": "There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers."
+  },
+  {
+    "id": "prophetic-huda",
+    "category": "prophetic_duas",
+    "textAr": "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى",
+    "source": "صحيح مسلم (2721)",
+    "repetitions": 1,
+    "textFr": "Ô Allah, je Te demande la guidée, la piété, la chasteté et la suffisance.",
+    "textEn": "O Allah, I ask You for guidance, piety, chastity, and self-sufficiency."
+  },
+  {
+    "id": "prophetic-muqallib",
+    "category": "prophetic_duas",
+    "textAr": "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ",
+    "source": "سنن الترمذي (2140) — صحيح",
+    "repetitions": 1,
+    "textFr": "Ô Toi qui retournes les cœurs, affermis mon cœur sur Ta religion.",
+    "textEn": "O Turner of the hearts, keep my heart firm upon Your religion."
+  },
+  {
+    "id": "prophetic-ainni",
+    "category": "prophetic_duas",
+    "textAr": "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ، وَشُكْرِكَ، وَحُسْنِ عِبَادَتِكَ",
+    "source": "سنن أبي داود (1522) والنسائي (1303) — صحيح",
+    "repetitions": 1,
+    "textFr": "Ô Allah, aide-moi à T'évoquer, à Te remercier et à T'adorer de la meilleure manière.",
+    "textEn": "O Allah, help me to remember You, to thank You, and to worship You in the best manner."
+  },
+  {
+    "id": "prophetic-hamm",
+    "category": "prophetic_duas",
+    "textAr": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ",
+    "source": "صحيح البخاري (6369)",
+    "repetitions": 1,
+    "textFr": "Ô Allah, je cherche protection auprès de Toi contre les soucis et la tristesse, contre l'incapacité et la paresse...",
+    "textEn": "O Allah, I seek refuge in You from worry and grief, from incapacity and laziness..."
+  },
+  {
+    "id": "ramadan-iftar",
+    "category": "ramadan",
+    "textAr": "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
+    "source": "سنن أبي داود (2357) — حسن / حصن المسلم",
+    "repetitions": 1,
+    "textFr": "La soif est partie, les veines se sont humidifiées et la récompense est confirmée, si Allah le veut.",
+    "textEn": "Thirst has gone, the veins are moistened, and the reward is assured, if Allah wills."
+  },
+  {
+    "id": "ramadan-suhoor",
+    "category": "ramadan",
+    "textAr": "تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً",
+    "source": "صحيح البخاري (1923) وصحيح مسلم (1095)",
+    "repetitions": 1,
+    "textFr": "Prenez le Suhoor, car il y a une bénédiction dans le Suhoor.",
+    "textEn": "Take Suhoor, for in Suhoor there is blessing."
+  },
+  {
+    "id": "ramadan-qadr",
+    "category": "ramadan",
+    "textAr": "اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي",
+    "source": "سنن الترمذي (3513) وابن ماجه (3850) — صحيح",
+    "repetitions": 1,
+    "textFr": "Ô Allah, Tu es Pardonneur et Tu aimes le pardon, alors pardonne-moi.",
+    "textEn": "O Allah, You are Pardoning and You love to pardon, so pardon me."
+  }
+]

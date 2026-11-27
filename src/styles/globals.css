@@ -1,0 +1,57 @@
+@import "@fontsource/cairo/400.css";
+@import "@fontsource/cairo/600.css";
+@import "@fontsource/cairo/700.css";
+@import "@fontsource/noto-naskh-arabic/400.css";
+@import "@fontsource/noto-naskh-arabic/600.css";
+@import "@fontsource/noto-naskh-arabic/700.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+@import "tailwindcss";
+
+:root {
+  --font-ui: "Cairo", "Noto Naskh Arabic", system-ui, -apple-system, sans-serif;
+  --font-sacred: "Amiri", "Noto Naskh Arabic", serif;
+}
+
+html,
+body {
+  font-family: var(--font-ui);
+}
+
+.font-sacred {
+  font-family: var(--font-sacred);
+  line-height: 1.95;
+}
+
+/* Smooth Dynamic Island spring physics */
+@keyframes notch-pulse-amber {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35), 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0), 0 12px 36px rgba(245, 158, 11, 0.25);
+  }
+}
+
+.notch-spring {
+  transition:
+    width 460ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    height 460ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    border-radius 400ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1.18, 0.36, 1),
+    opacity 260ms ease;
+}
+
+.animate-pulse-amber {
+  animation: notch-pulse-amber 2s ease-in-out infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

@@ -1,0 +1,55 @@
+appId: dz.adhan.desktop
+productName: Adhan DZ
+copyright: "© 2026 ضياء لطرش (Diaa Latrach)"
+# ── Publisher shown in Windows installer / auto-update ──────────────────────
+# Change GITHUB_OWNER below (and in src/shared/constants.ts) before publishing.
+# The 'token' is read from the GH_TOKEN env var at publish time — never hardcode it.
+publish:
+  provider: github
+  owner: diaa-latrach        # ← REPLACE with your GitHub username
+  repo: adhan-dz             # ← REPLACE with your GitHub repository name
+  releaseType: release
+# ─────────────────────────────────────────────────────────────────────────────
+directories:
+  output: release
+  buildResources: assets/icons
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - data/**/*
+  - assets/**/*
+  - package.json
+extraResources:
+  - from: data
+    to: data
+  - from: assets
+    to: assets
+win:
+  icon: assets/icons/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Adhan DZ
+portable:
+  artifactName: Adhan-DZ-${version}-Portable-x64.exe
+mac:
+  icon: assets/icons/icon.png
+  category: public.app-category.lifestyle
+  target:
+    - dmg
+    - zip
+linux:
+  icon: assets/icons/icon.png
+  category: Utility
+  target:
+    - AppImage
+    - deb

@@ -1,0 +1,287 @@
+[
+  {
+    "city": "Algiers",
+    "lat": 36.7538,
+    "lng": 3.0588,
+    "date": "15-01-2026",
+    "timings": {
+      "Fajr": "06:28",
+      "Sunrise": "07:59",
+      "Dhuhr": "12:57",
+      "Asr": "15:36",
+      "Sunset": "17:55",
+      "Maghrib": "17:55",
+      "Isha": "19:21",
+      "Imsak": "06:18",
+      "Midnight": "00:57",
+      "Firstthird": "22:37",
+      "Lastthird": "03:18"
+    }
+  },
+  {
+    "city": "Algiers",
+    "lat": 36.7538,
+    "lng": 3.0588,
+    "date": "21-06-2026",
+    "timings": {
+      "Fajr": "03:37",
+      "Sunrise": "05:29",
+      "Dhuhr": "12:50",
+      "Asr": "16:41",
+      "Sunset": "20:10",
+      "Maghrib": "20:10",
+      "Isha": "21:54",
+      "Imsak": "03:27",
+      "Midnight": "00:50",
+      "Firstthird": "23:16",
+      "Lastthird": "02:23"
+    }
+  },
+  {
+    "city": "Algiers",
+    "lat": 36.7538,
+    "lng": 3.0588,
+    "date": "26-11-2026",
+    "timings": {
+      "Fajr": "06:06",
+      "Sunrise": "07:37",
+      "Dhuhr": "12:35",
+      "Asr": "15:14",
+      "Sunset": "17:33",
+      "Maghrib": "17:33",
+      "Isha": "18:59",
+      "Imsak": "05:56",
+      "Midnight": "00:35",
+      "Firstthird": "22:14",
+      "Lastthird": "02:56"
+    }
+  },
+  {
+    "city": "Constantine",
+    "lat": 36.365,
+    "lng": 6.6147,
+    "date": "15-01-2026",
+    "timings": {
+      "Fajr": "06:14",
+      "Sunrise": "07:44",
+      "Dhuhr": "12:43",
+      "Asr": "15:22",
+      "Sunset": "17:42",
+      "Maghrib": "17:42",
+      "Isha": "19:07",
+      "Imsak": "06:04",
+      "Midnight": "00:43",
+      "Firstthird": "22:23",
+      "Lastthird": "03:04"
+    }
+  },
+  {
+    "city": "Constantine",
+    "lat": 36.365,
+    "lng": 6.6147,
+    "date": "21-06-2026",
+    "timings": {
+      "Fajr": "03:25",
+      "Sunrise": "05:16",
+      "Dhuhr": "12:35",
+      "Asr": "16:26",
+      "Sunset": "19:55",
+      "Maghrib": "19:55",
+      "Isha": "21:38",
+      "Imsak": "03:15",
+      "Midnight": "00:35",
+      "Firstthird": "23:02",
+      "Lastthird": "02:09"
+    }
+  },
+  {
+    "city": "Constantine",
+    "lat": 36.365,
+    "lng": 6.6147,
+    "date": "26-11-2026",
+    "timings": {
+      "Fajr": "05:51",
+      "Sunrise": "07:22",
+      "Dhuhr": "12:21",
+      "Asr": "15:01",
+      "Sunset": "17:20",
+      "Maghrib": "17:20",
+      "Isha": "18:45",
+      "Imsak": "05:41",
+      "Midnight": "00:21",
+      "Firstthird": "22:00",
+      "Lastthird": "02:41"
+    }
+  },
+  {
+    "city": "Oran",
+    "lat": 35.6911,
+    "lng": -0.6417,
+    "date": "15-01-2026",
+    "timings": {
+      "Fajr": "06:42",
+      "Sunrise": "08:12",
+      "Dhuhr": "13:12",
+      "Asr": "15:53",
+      "Sunset": "18:13",
+      "Maghrib": "18:13",
+      "Isha": "19:37",
+      "Imsak": "06:32",
+      "Midnight": "01:12",
+      "Firstthird": "22:52",
+      "Lastthird": "03:32"
+    }
+  },
+  {
+    "city": "Oran",
+    "lat": 35.6911,
+    "lng": -0.6417,
+    "date": "21-06-2026",
+    "timings": {
+      "Fajr": "03:58",
+      "Sunrise": "05:47",
+      "Dhuhr": "13:04",
+      "Asr": "16:54",
+      "Sunset": "20:22",
+      "Maghrib": "20:22",
+      "Isha": "22:03",
+      "Imsak": "03:48",
+      "Midnight": "01:04",
+      "Firstthird": "23:30",
+      "Lastthird": "02:39"
+    }
+  },
+  {
+    "city": "Oran",
+    "lat": 35.6911,
+    "lng": -0.6417,
+    "date": "26-11-2026",
+    "timings": {
+      "Fajr": "06:19",
+      "Sunrise": "07:49",
+      "Dhuhr": "12:50",
+      "Asr": "15:32",
+      "Sunset": "17:50",
+      "Maghrib": "17:50",
+      "Isha": "19:15",
+      "Imsak": "06:09",
+      "Midnight": "00:50",
+      "Firstthird": "22:30",
+      "Lastthird": "03:09"
+    }
+  },
+  {
+    "city": "Tamanrasset",
+    "lat": 22.785,
+    "lng": 5.5228,
+    "date": "15-01-2026",
+    "timings": {
+      "Fajr": "06:02",
+      "Sunrise": "07:21",
+      "Dhuhr": "12:47",
+      "Asr": "15:53",
+      "Sunset": "18:14",
+      "Maghrib": "18:14",
+      "Isha": "19:28",
+      "Imsak": "05:52",
+      "Midnight": "00:47",
+      "Firstthird": "22:36",
+      "Lastthird": "02:58"
+    }
+  },
+  {
+    "city": "Tamanrasset",
+    "lat": 22.785,
+    "lng": 5.5228,
+    "date": "21-06-2026",
+    "timings": {
+      "Fajr": "04:27",
+      "Sunrise": "05:54",
+      "Dhuhr": "12:40",
+      "Asr": "15:58",
+      "Sunset": "19:26",
+      "Maghrib": "19:26",
+      "Isha": "20:47",
+      "Imsak": "04:17",
+      "Midnight": "00:40",
+      "Firstthird": "22:55",
+      "Lastthird": "02:24"
+    }
+  },
+  {
+    "city": "Tamanrasset",
+    "lat": 22.785,
+    "lng": 5.5228,
+    "date": "26-11-2026",
+    "timings": {
+      "Fajr": "05:39",
+      "Sunrise": "06:58",
+      "Dhuhr": "12:25",
+      "Asr": "15:31",
+      "Sunset": "17:52",
+      "Maghrib": "17:52",
+      "Isha": "19:06",
+      "Imsak": "05:29",
+      "Midnight": "00:25",
+      "Firstthird": "22:14",
+      "Lastthird": "02:36"
+    }
+  },
+  {
+    "city": "Ghardaia",
+    "lat": 32.4909,
+    "lng": 3.6735,
+    "date": "15-01-2026",
+    "timings": {
+      "Fajr": "06:21",
+      "Sunrise": "07:47",
+      "Dhuhr": "12:55",
+      "Asr": "15:43",
+      "Sunset": "18:02",
+      "Maghrib": "18:02",
+      "Isha": "19:24",
+      "Imsak": "06:11",
+      "Midnight": "00:55",
+      "Firstthird": "22:37",
+      "Lastthird": "03:12"
+    }
+  },
+  {
+    "city": "Ghardaia",
+    "lat": 32.4909,
+    "lng": 3.6735,
+    "date": "21-06-2026",
+    "timings": {
+      "Fajr": "03:57",
+      "Sunrise": "05:38",
+      "Dhuhr": "12:47",
+      "Asr": "16:29",
+      "Sunset": "19:56",
+      "Maghrib": "19:56",
+      "Isha": "21:31",
+      "Imsak": "03:47",
+      "Midnight": "00:47",
+      "Firstthird": "23:10",
+      "Lastthird": "02:24"
+    }
+  },
+  {
+    "city": "Ghardaia",
+    "lat": 32.4909,
+    "lng": 3.6735,
+    "date": "26-11-2026",
+    "timings": {
+      "Fajr": "05:58",
+      "Sunrise": "07:25",
+      "Dhuhr": "12:33",
+      "Asr": "15:21",
+      "Sunset": "17:40",
+      "Maghrib": "17:40",
+      "Isha": "19:02",
+      "Imsak": "05:48",
+      "Midnight": "00:32",
+      "Firstthird": "22:15",
+      "Lastthird": "02:50"
+    }
+  }
+]

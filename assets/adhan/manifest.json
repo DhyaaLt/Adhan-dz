@@ -1,0 +1,56 @@
+[
+  {
+    "id": "beautiful-cc0",
+    "nameAr": "أذان عذب (CC0)",
+    "nameFr": "Adhan mélodieux (CC0)",
+    "nameEn": "Melodious Adhan (CC0)",
+    "muezzin": "Adam-synagda (Wikimedia Commons)",
+    "file": "beautiful-adhan-cc0.ogg",
+    "mode": "full",
+    "license": "CC0 1.0 Universal",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg"
+  },
+  {
+    "id": "sabah-fakhry-pd",
+    "nameAr": "أذان تقليدي (ملك عام)",
+    "nameFr": "Adhan traditionnel (Domaine public)",
+    "nameEn": "Traditional Adhan (Public Domain)",
+    "muezzin": "Wikimedia Commons (Public Domain)",
+    "file": "sabah-fakhry-pd.mp3",
+    "isFajrRecommended": true,
+    "mode": "full",
+    "license": "Public Domain",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Call_to_prayer_by_Sabah_Fakhry.mp3"
+  },
+  {
+    "id": "fajr-dawn-chime",
+    "nameAr": "نغمة فجر هادئة (مدمجة)",
+    "nameFr": "Carillon doux de l’aube (intégré)",
+    "nameEn": "Gentle Dawn Chime (Built-in)",
+    "muezzin": "Adhan DZ Built-in",
+    "file": "fajr-dawn-chime.wav",
+    "isFajrRecommended": true,
+    "mode": "takbeer",
+    "license": "CC0 / Built-in Synthesizer"
+  },
+  {
+    "id": "takbeer-chime",
+    "nameAr": "نغمة تنبيه ثلاثية هادئة",
+    "nameFr": "Carillon doux (3 notes)",
+    "nameEn": "Gentle 3-Note Chime",
+    "muezzin": "Adhan DZ Built-in",
+    "file": "takbeer-chime.wav",
+    "mode": "takbeer",
+    "license": "CC0 / Built-in Synthesizer"
+  },
+  {
+    "id": "soft-beep",
+    "nameAr": "نغمة هادئة جداً",
+    "nameFr": "Bip doux",
+    "nameEn": "Soft Harmonic Beep",
+    "muezzin": "Adhan DZ Built-in",
+    "file": "soft-beep.wav",
+    "mode": "beep",
+    "license": "CC0 / Built-in Synthesizer"
+  }
+]

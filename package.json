@@ -1,0 +1,50 @@
+{
+  "name": "adhan-dz",
+  "version": "1.0.0",
+  "description": "Adhan DZ (الأذان الجزائر) - Offline prayer times, Dynamic Island adhan notch, adhkar reminders & floating countdown for Algeria",
+  "main": "dist-electron/electron/main.js",
+  "author": {
+    "name": "ضياء لطرش (Diaa Latrach)",
+    "email": "contact@example.com",
+    "url": "https://github.com/diaa-latrach"
+  },
+  "license": "MIT",
+  "scripts": {
+    "dev": "tsx scripts/dev.ts",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:electron && npm run build:renderer",
+    "dist": "npm run build && electron-builder --win",
+    "dist:dir": "npm run build && electron-builder --win --dir",
+    "release": "npm run build && electron-builder --win --publish always",
+    "build:cities": "tsx scripts/build-cities.ts",
+    "generate:assets": "tsx scripts/generate-assets.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/amiri": "^5.2.6",
+    "@fontsource/cairo": "^5.2.6",
+    "@fontsource/noto-naskh-arabic": "^5.2.6",
+    "adhan": "^4.4.3",
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.3.9",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.5",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^36.9.5",
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^3.0.1",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
