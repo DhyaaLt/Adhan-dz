@@ -1,7 +1,7 @@
 # Credits & Licenses — Adhan DZ (الأذان الجزائر)
 
-**Developer / المطوّر:** ضياء لطرش — Diaa Latrach
-**GitHub:** https://github.com/diaa-latrach/adhan-dz
+**Developer / المطوّر:** ضياء لطرش — Dhyaa Latrech
+**GitHub:** https://github.com/DhyaaLt/Adhan-dz
 **License:** MIT © 2026 ضياء لطرش (Diaa Latrach)
 
 All bundled assets use open-source, Public Domain, or CC0-licensed resources. No copyrighted audio recordings are bundled.
