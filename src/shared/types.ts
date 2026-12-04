@@ -1,34 +1,53 @@
-export type Language = 'ar' | 'fr' | 'en';
 export type ThemeMode = 'dark' | 'light' | 'system';
+export type TimeFormat = '24h' | '12h';
 export type DigitStyle = 'western' | 'arabic';
 
 export type PrayerName = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 export type ObligatoryPrayerName = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
+export type PrayerNotificationMode = 'full' | 'short' | 'notification' | 'silent';
+export type AdhanPlayMode = 'full' | 'takbeer' | 'beep';
+
 export type CalculationMethodId =
   | 'algeria'
   | 'mwl'
-  | 'egyptian'
-  | 'umm_al_qura'
-  | 'karachi'
   | 'isna'
+  | 'umm_al_qura'
+  | 'egyptian'
+  | 'karachi'
+  | 'moonsighting'
+  | 'dubai'
+  | 'qatar'
+  | 'kuwait'
+  | 'singapore'
+  | 'turkey'
+  | 'tehran'
   | 'custom';
 
-export type HighLatitudeRuleId = 'none' | 'middle_of_the_night' | 'seventh_of_the_night' | 'twilight_angle';
+export type HighLatitudeRuleId =
+  | 'none'
+  | 'middle_of_the_night'
+  | 'seventh_of_the_night'
+  | 'twilight_angle';
+
 export type AsrSchool = 'standard' | 'hanafi';
 
 export interface City {
   id: string;
   nameAr: string;
   nameLat: string;
-  wilayaCode: string; // "01" .. "58"
+  wilayaCode: string; // "01".."58" for Algerian wilayas, or country ISO code for global cities
   wilayaAr: string;
   wilayaLat: string;
+  country?: string;
+  countryCode?: string;
+  region?: string;
   lat: number;
   lng: number;
   timezone: string;
   population?: number;
   isCapital?: boolean;
+  isGlobal?: boolean;
 }
 
 export interface PrayerOffsets {
@@ -48,6 +67,8 @@ export interface PrayerEnabledMap {
   isha: boolean;
 }
 
+export type PrayerModeMap = Record<ObligatoryPrayerName, PrayerNotificationMode>;
+
 export interface IqamaOffsets {
   fajr: number;
   dhuhr: number;
@@ -55,8 +76,6 @@ export interface IqamaOffsets {
   maghrib: number;
   isha: number;
 }
-
-export type AdhanPlayMode = 'full' | 'takbeer' | 'beep';
 
 export type AdhkarCategory =
   | 'after_adhan'
@@ -85,10 +104,10 @@ export interface AdhkarItem {
 export interface AdhanVoice {
   id: string;
   nameAr: string;
-  nameFr: string;
+  nameFr?: string;
   nameEn: string;
   muezzin: string;
-  file: string; // relative to assets/adhan or absolute userData path
+  file: string;
   isCustom?: boolean;
   isFajrRecommended?: boolean;
   mode: AdhanPlayMode;
@@ -104,22 +123,35 @@ export interface MonitorPosition {
   y: number;
 }
 
+export interface QuranPlaybackPreferences {
+  reciterId: string;
+  surahNumber: number;
+  positionSeconds: number;
+  volume: number;
+  muted: boolean;
+  playbackRate: number;
+  repeatSurah: boolean;
+  autoPlayNext: boolean;
+}
+
 export interface AppSettings {
   general: {
-    language: Language;
     theme: ThemeMode;
+    timeFormat: TimeFormat;
     digitStyle: DigitStyle;
     autoStart: boolean;
     startMinimized: boolean;
     minimizeToTray: boolean;
     autoUpdateEnabled: boolean;
+    quietMode: boolean;
   };
   location: {
+    mode: 'manual' | 'auto';
     cityId: string;
     customLat: number | null;
     customLng: number | null;
-    customNameAr: string;
     customNameLat: string;
+    customTimezone: string;
     useCustomCoords: boolean;
   };
   calculation: {
@@ -131,32 +163,37 @@ export interface AppSettings {
     offsets: PrayerOffsets;
     imsakOffsetMinutes: number;
     showOptionalTimes: boolean;
-    hijriAdjustment: number; // -2 .. +2
+    hijriAdjustment: number;
   };
   adhan: {
     enabledPrayers: PrayerEnabledMap;
+    prayerModes: PrayerModeMap;
     voiceId: string;
     fajrVoiceId: string;
+    shortVoiceId: string;
     mode: AdhanPlayMode;
-    volume: number; // 0 .. 1
+    volume: number;
     fadeInSeconds: number;
-    preAdhanMinutes: number; // 0 = off
+    fadeOutEnabled: boolean;
+    fadeOutSeconds: number;
+    preAdhanMinutes: number;
     iqamaEnabled: boolean;
     iqamaMinutes: IqamaOffsets;
-    duaDurationSeconds: number; // ~60s
+    duaDurationSeconds: number;
+    systemToastOnPrayer: boolean;
   };
   adhkar: {
     enabled: boolean;
     intervalMinutes: 15 | 30 | 60 | 120;
     order: 'random' | 'sequential';
-    displaySeconds: number; // 10..20
+    displaySeconds: number;
     playSoftSound: boolean;
     quietHoursEnabled: boolean;
-    quietStart: string; // "23:00"
-    quietEnd: string; // "05:00"
+    quietStart: string;
+    quietEnd: string;
     aroundAdhanQuietMinutes: number;
-    sleepTime: string; // "22:30"
-    wakeupTime: string; // "06:00"
+    sleepTime: string;
+    wakeupTime: string;
     enabledCategories: Record<AdhkarCategory, boolean>;
   };
   notches: {
@@ -164,36 +201,37 @@ export interface AppSettings {
     hideOverFullscreen: boolean;
     adhanNotchEnabled: boolean;
     floating: {
-      enabled: boolean; // OFF by default
+      enabled: boolean;
       mode: FloatingMode;
       showSeconds: boolean;
       size: FloatingSize;
-      opacity: number; // 0.5 .. 1
+      opacity: number;
       theme: 'auto' | 'dark' | 'light';
       clickThroughLock: boolean;
-      amberThresholdMinutes: number; // default 15
-      pulseThresholdMinutes: number; // default 5
+      amberThresholdMinutes: number;
+      pulseThresholdMinutes: number;
       positionsByMonitor: Record<string, MonitorPosition>;
       hiddenUntilTimestamp: number | null;
     };
   };
+  quran: QuranPlaybackPreferences;
 }
 
 export interface ComputedPrayerTimes {
-  dateKey: string; // YYYY-MM-DD in Africa/Algiers
-  gregorianFormatted: Record<Language, string>;
+  dateKey: string; // YYYY-MM-DD in active timezone
+  timezone: string;
+  gregorianFormatted: string;
   hijri: {
     day: number;
     month: number;
     year: number;
-    monthNameAr: string;
-    monthNameFr: string;
     monthNameEn: string;
+    monthNameAr: string;
     isRamadan: boolean;
     isFriday: boolean;
   };
   times: {
-    imsak: string; // ISO
+    imsak: string;
     fajr: string;
     sunrise: string;
     dhuhr: string;
@@ -236,6 +274,7 @@ export type AdhanNotchState =
       minutesRemaining: number;
       cityLabel: string;
       timeFormatted: string;
+      snoozed?: boolean;
     }
   | {
       kind: 'adhan';
@@ -244,9 +283,12 @@ export type AdhanNotchState =
       cityLabel: string;
       timeFormatted: string;
       voice: AdhanVoice;
+      notificationMode: PrayerNotificationMode;
       mode: AdhanPlayMode;
       volume: number;
       fadeInSeconds: number;
+      fadeOutEnabled: boolean;
+      fadeOutSeconds: number;
       muted: boolean;
       iqamaMinutes: number;
     }
@@ -280,7 +322,30 @@ export interface GeoLocationResult {
   detectedLat?: number;
   detectedLng?: number;
   detectedLabel?: string;
+  detectedCountry?: string;
+  detectedTimezone?: string;
   error?: string;
+}
+
+export type RevelationType = 'Meccan' | 'Medinan';
+
+export interface SurahMeta {
+  number: number;
+  nameEn: string;
+  meaningEn: string;
+  nameAr: string;
+  revelationType: RevelationType;
+  ayahCount: number;
+}
+
+export interface QuranReciter {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  style: string;
+  origin: string;
+  serverBaseUrl: string;
+  bitrateLabel: string;
 }
 
 export interface AppBootstrapPayload {
@@ -291,23 +356,44 @@ export interface AppBootstrapPayload {
   monitors: MonitorInfo[];
   voices: AdhanVoice[];
   activeCity: City;
+  activeTimezone: string;
   notchState: AdhanNotchState;
   appVersion: string;
-  developerAr: string;
-  developerLat: string;
+  developerName: string;
   githubUrl: string;
   shouldShowWhatsNew: boolean;
+  scheduleCacheCount: number;
 }
 
-// ── Auto-updater ─────────────────────────────────────────────────────────────
-
-export interface UpdaterStateIdle { phase: 'idle' }
-export interface UpdaterStateChecking { phase: 'checking' }
-export interface UpdaterStateAvailable { phase: 'available'; version: string; releaseNotes: string }
-export interface UpdaterStateDownloading { phase: 'downloading'; percent: number; version: string; releaseNotes: string }
-export interface UpdaterStateReady { phase: 'ready'; version: string; releaseNotes: string }
-export interface UpdaterStateError { phase: 'error'; message: string }
-export interface UpdaterStateUpToDate { phase: 'up_to_date' }
+export interface UpdaterStateIdle {
+  phase: 'idle';
+}
+export interface UpdaterStateChecking {
+  phase: 'checking';
+}
+export interface UpdaterStateAvailable {
+  phase: 'available';
+  version: string;
+  releaseNotes: string;
+}
+export interface UpdaterStateDownloading {
+  phase: 'downloading';
+  percent: number;
+  version: string;
+  releaseNotes: string;
+}
+export interface UpdaterStateReady {
+  phase: 'ready';
+  version: string;
+  releaseNotes: string;
+}
+export interface UpdaterStateError {
+  phase: 'error';
+  message: string;
+}
+export interface UpdaterStateUpToDate {
+  phase: 'up_to_date';
+}
 
 export type UpdaterState =
   | UpdaterStateIdle

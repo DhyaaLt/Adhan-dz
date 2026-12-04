@@ -1,27 +1,26 @@
 /**
  * Adhan DZ — Application Constants
  *
- * Keep the developer identity and GitHub coordinates here so they are edited
- * in exactly ONE place and automatically propagate everywhere.
+ * Single source of truth for identity, repository coordinates, and static metadata.
  */
 
-/** GitHub repository owner — update this before publishing. */
-export const GITHUB_OWNER = 'diaa-latrach'; // ← change to your GitHub username
+export const APP_NAME = 'Adhan DZ';
+export const APP_TAGLINE = 'Monochrome Prayer Times, Adhan Alerts & Holy Quran Companion';
 
-/** GitHub repository name — update this before publishing. */
-export const GITHUB_REPO = 'adhan-dz'; // ← change to your GitHub repo name
+/** GitHub repository owner — update before publishing releases. */
+export const GITHUB_OWNER = 'diaa-latrach';
 
-/** Developer name in Arabic */
-export const DEVELOPER_NAME_AR = 'ضياء لطرش';
+/** GitHub repository name — update before publishing releases. */
+export const GITHUB_REPO = 'adhan-dz';
 
-/** Developer name in Latin */
-export const DEVELOPER_NAME_LAT = 'Diaa Latrach';
+/** Developer display name */
+export const DEVELOPER_NAME = 'Diaa Latrach';
 
-/** Full GitHub project URL */
+/** Full GitHub repository URL */
 export const GITHUB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 
 /** Copyright year */
 export const COPYRIGHT_YEAR = '2026';
 
-/** Full copyright string */
-export const COPYRIGHT = `© ${COPYRIGHT_YEAR} ${DEVELOPER_NAME_AR} (${DEVELOPER_NAME_LAT})`;
+/** Full copyright notice */
+export const COPYRIGHT = `© ${COPYRIGHT_YEAR} ${DEVELOPER_NAME}`;

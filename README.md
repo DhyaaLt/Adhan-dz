@@ -1,34 +1,32 @@
-# Adhan DZ — الأذان الجزائر
+# Adhan DZ
 
-**تطبيق سطح مكتب** مجاني ومفتوح المصدر لنظام ويندوز (10/11) يوفر مواقيت الصلاة الدقيقة لجميع ولايات الجزائر الـ 58 (أكثر من 8,000 بلدية)، مع نوتش الأذان التفاعلي (Dynamic Island)، وتذكيرات الأذكار الصحيحة، وشريط العدّ التنازلي العائم — ويعمل **100% دون إنترنت**.
+An open-source, monochrome Windows desktop prayer companion built with Electron, TypeScript, React, and Vite. Provides accurate offline prayer schedules for major **global cities** and all **58 Algerian wilayas** (8,167 communes), a sleek **Floating Countdown Notch**, **Adhan Alert Notch**, **Adhkar Reminders**, and a built-in **Holy Quran Audio Player**.
 
-An offline-first Windows 10/11 desktop application for Algerian prayer times across all **58 wilayas** and 8,000+ communes, featuring a Dynamic-Island Adhan Notch overlay, authentic Adhkar/Dua reminders, and an optional Floating Countdown Notch.
-
-> **المطوّر / Developer:** ضياء لطرش — Diaa Latrach
-> **رخصة / License:** MIT
+> **Author:** Diaa Latrach  
+> **License:** MIT  
 > **GitHub:** https://github.com/diaa-latrach/adhan-dz
 
 ---
 
-## المميزات الرئيسية / Key Features
+## Key Features
 
-- **حساب محلي دقيق 100% دون إنترنت**: مكتبة `adhan` بإعدادات وزارة الشؤون الدينية (فجر 18°، عشاء 17°، توقيت `Africa/Algiers UTC+1`).
-- **8,167 مدينة وبلدية في 58 ولاية**: بحث فوري بالعربية واللاتينية، مع دعم الولايات الـ 10 الجديدة.
-- **نوتش الأذان (Adhan Notch)**: نافذة شفافة أعلى الشاشة، صوت أذان حقيقي، أزرار إيقاف/كتم، دعاء ما بعد الأذان، عدّ تنازلي للإقامة.
-- **الأذكار والأدعية الصحيحة**: محتوى موثق من القرآن وحصن المسلم والصحيحين.
-- **الشريط العائم**: عدّ تنازلي مستمر قابل للسحب، يتحول للعنبر/ينبض قرب الصلاة.
-- **التحديث التلقائي**: فحص هادئ 30 ثانية بعد التشغيل وكل 12 ساعة، مع إشعار RTL أنيق وشريط تقدم.
+- **Monochrome Classic-Modern Design:** High-contrast Obsidian Dark and Alabaster Light themes with editorial serif & tabular numeric typography.
+- **Global Cities & All 58 Algerian Wilayas:** Instant search across 8,167 Algerian places and 90+ major global cities across Europe, North America, Middle East, Maghreb, Asia, Africa, and Oceania, with automatic IP location detection, manual coordinates + IANA timezone support, and local offline schedule caching.
+- **14 Calculation Conventions & Per-Prayer Controls:** Algerian Ministry (18°/17°), MWL, ISNA, Umm al-Qura, Egyptian, Karachi, Moonsighting Committee, Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran, and Custom angles; Standard vs. Hanafi Asr; manual minute offsets (±30 min); and per-prayer notification modes (**Full Adhan**, **Short Chime**, **System Notification**, **Silent**).
+- **Holy Quran Audio Player:** Browse and search all 114 Surahs (Meccan/Medinan filter, verse counts, Arabic & English titles), select from 8 renowned reciters (`Qaris`), seek, adjust playback speed (`0.75x–2x`), repeat/auto-next, volume/mute, and resume from your last saved position.
+- **Compact Floating Notch & Alert Overlay:** Optional draggable or docked top-center countdown pill, Dynamic-Island Adhan alert notch with live audio waveform, Snooze (+5m), Mute, Fade-in/out, Post-Adhan Dua, and Iqama countdown.
+- **System Tray & Auto-Update:** Clean English tray menu with quick Quiet Mode & Compact Notch toggles, plus `electron-updater` GitHub Releases integration.
 
 ---
 
-## التشغيل والتطوير / Development & Build
+## Development & Build
 
-### المتطلبات / Prerequisites
+### Prerequisites
 
-- Node.js 20+ (tested on Node 24)
+- Node.js 20+
 - Windows 10/11 x64
 
-### أوامر التطوير / Dev Commands
+### Commands
 
 ```bash
 # Install dependencies
@@ -37,69 +35,26 @@ npm install
 # Run in development mode (Vite + TypeScript + Electron)
 npm run dev
 
-# Typecheck
+# Typecheck renderer + Electron main
 npm run typecheck
 
 # Run unit tests
 npm test
 
-# Build (renderer + electron)
+# Regenerate monochrome app icons & built-in audio chimes
+npm run generate:assets
+
+# Build renderer and Electron main
 npm run build
 
-# Build Windows installer + portable EXE → release/
+# Build Windows installer + portable EXE into release/
 npm run dist
 ```
 
 ---
 
-## النشر والإصدار / Release & Auto-Update
+## Release & Auto-Update
 
-> **متطلب:** رمز وصول GitHub (`GH_TOKEN`) له صلاحية `repo` → `contents:write`.
-
-### إعداد GitHub (مرة واحدة)
-
-1. افتح [github.com/settings/tokens](https://github.com/settings/tokens) وأنشئ **Personal Access Token** بصلاحية `repo`.
-2. أضفه متغيرًا في بيئة العمل:
-   ```powershell
-   $env:GH_TOKEN = "ghp_xxxxxxxxxxxx"
-   ```
-3. في [`electron-builder.yml`](electron-builder.yml)، تأكد من تعيين `owner` و`repo` بشكل صحيح (**ضع اسم حسابك على GitHub**).
-4. كذلك في [`src/shared/constants.ts`](src/shared/constants.ts) — `GITHUB_OWNER` و `GITHUB_REPO`.
-
-### خطوات الإصدار / Release Steps
-
-```bash
-# 1. Update version in package.json (e.g. 1.1.0)
-npm version minor --no-git-tag-version   # or patch / major
-
-# 2. Update CHANGELOG.md with release notes
-
-# 3. Build + publish to GitHub Releases
-npm run release   # requires GH_TOKEN in env
-```
-
-هذا الأمر يبني الإصدار وينشر ملفات `latest.yml` والمثبّت على **GitHub Releases**، ويقوم `electron-updater` بالتحقق منها تلقائياً لدى المستخدمين.
-
----
-
-## الافتراضات والإعدادات / Sensible Defaults
-
-| Setting | Default | Note |
-|---|---|---|
-| Calculation Method | Algeria (18°/17°) | وزارة الشؤون الدينية والأوقاف |
-| Timezone | `Africa/Algiers` (UTC+1, no DST) | Fixed, independent of host OS |
-| Floating Countdown | OFF | Enable in Settings > Notches |
-| Auto-update | ON | 30s after launch, then every 12h |
-| IP Geolocation | Opt-in only | Offline fallback to Algiers |
-
----
-
-## المساهمة / Contributing
-
-Pull requests welcome. See [CREDITS.md](CREDITS.md) for asset licenses.
-
----
-
-## الرخصة / License
-
-MIT © 2026 ضياء لطرش (Diaa Latrach) — see [LICENSE](LICENSE).
+1. Set your GitHub coordinates in `electron-builder.yml` and `src/shared/constants.ts`.
+2. Export `GH_TOKEN` in your shell with `repo` access.
+3. Bump `version` in `package.json`, update `CHANGELOG.md`, and run `npm run release`.

@@ -7,18 +7,31 @@ import {
   PrayerTimes,
   SunnahTimes,
 } from 'adhan';
+import { formatDigits } from './i18n';
 import type {
   AppSettings,
   City,
   ComputedPrayerTimes,
   CountdownState,
   DigitStyle,
-  Language,
+  ObligatoryPrayerName,
   PrayerName,
+  TimeFormat,
 } from './types';
-import { formatDigits } from './i18n';
 
 export const ALGIERS_TZ = 'Africa/Algiers';
+
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let fmt = formatterCache.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale, options);
+    formatterCache.set(key, fmt);
+  }
+  return fmt;
+}
 
 const HIJRI_MONTHS_AR = [
   'محرم',
@@ -33,21 +46,6 @@ const HIJRI_MONTHS_AR = [
   'شوال',
   'ذو القعدة',
   'ذو الحجة',
-];
-
-const HIJRI_MONTHS_FR = [
-  'Mouharram',
-  'Safar',
-  'Rabia al-Awal',
-  'Rabia ath-Thani',
-  'Joumada al-Oula',
-  'Joumada ath-Thania',
-  'Rajab',
-  'Chaabane',
-  'Ramadan',
-  'Chawwal',
-  'Dhou al-Qi’da',
-  'Dhou al-Hijja',
 ];
 
 const HIJRI_MONTHS_EN = [
@@ -65,15 +63,30 @@ const HIJRI_MONTHS_EN = [
   'Dhu al-Hijjah',
 ];
 
-export function getAlgiersDateParts(date: Date): {
+export function resolveSafeTimezone(timezone?: string | null): string {
+  const candidate = timezone?.trim();
+  if (!candidate) return ALGIERS_TZ;
+  try {
+    getCachedFormatter('en-US', { timeZone: candidate });
+    return candidate;
+  } catch {
+    return ALGIERS_TZ;
+  }
+}
+
+export function getDatePartsInTimezone(
+  date: Date,
+  timezone: string = ALGIERS_TZ,
+): {
   year: number;
   month: number;
   day: number;
   weekday: number; // 0 = Sun, 5 = Fri
   dateKey: string;
 } {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: ALGIERS_TZ,
+  const safeTz = resolveSafeTimezone(timezone);
+  const parts = getCachedFormatter('en-CA', {
+    timeZone: safeTz,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -98,23 +111,48 @@ export function getAlgiersDateParts(date: Date): {
   return { year, month, day, weekday, dateKey };
 }
 
+export function getAlgiersDateParts(date: Date) {
+  return getDatePartsInTimezone(date, ALGIERS_TZ);
+}
+
 export function buildCalculationParameters(calc: AppSettings['calculation']): CalculationParameters {
   let params: CalculationParameters;
   switch (calc.method) {
     case 'mwl':
       params = CalculationMethod.MuslimWorldLeague();
       break;
-    case 'egyptian':
-      params = CalculationMethod.Egyptian();
+    case 'isna':
+      params = CalculationMethod.NorthAmerica();
       break;
     case 'umm_al_qura':
       params = CalculationMethod.UmmAlQura();
       break;
+    case 'egyptian':
+      params = CalculationMethod.Egyptian();
+      break;
     case 'karachi':
       params = CalculationMethod.Karachi();
       break;
-    case 'isna':
-      params = CalculationMethod.NorthAmerica();
+    case 'moonsighting':
+      params = CalculationMethod.MoonsightingCommittee();
+      break;
+    case 'dubai':
+      params = CalculationMethod.Dubai();
+      break;
+    case 'qatar':
+      params = CalculationMethod.Qatar();
+      break;
+    case 'kuwait':
+      params = CalculationMethod.Kuwait();
+      break;
+    case 'singapore':
+      params = CalculationMethod.Singapore();
+      break;
+    case 'turkey':
+      params = CalculationMethod.Turkey();
+      break;
+    case 'tehran':
+      params = CalculationMethod.Tehran();
       break;
     case 'algeria':
       params = new CalculationParameters('Other', 18, 17);
@@ -134,7 +172,6 @@ export function buildCalculationParameters(calc: AppSettings['calculation']): Ca
   } else if (calc.highLatitudeRule === 'twilight_angle') {
     params.highLatitudeRule = HighLatitudeRule.TwilightAngle;
   } else {
-    // MiddleOfTheNight (1/2 night) never triggers below ~48.5°N (Algeria is 19°N–37°N) and satisfies adhan's non-null check
     params.highLatitudeRule = HighLatitudeRule.MiddleOfTheNight;
   }
 
@@ -190,9 +227,8 @@ export function computeHijriDate(
     day: hDay,
     month: hMonth,
     year: hYear,
-    monthNameAr: HIJRI_MONTHS_AR[mIdx],
-    monthNameFr: HIJRI_MONTHS_FR[mIdx],
     monthNameEn: HIJRI_MONTHS_EN[mIdx],
+    monthNameAr: HIJRI_MONTHS_AR[mIdx],
     isRamadan: hMonth === 9,
     isFriday: weekday === 5,
   };
@@ -204,10 +240,12 @@ export function computePrayerTimesForDate(
   day: number,
   coords: { lat: number; lng: number },
   calc: AppSettings['calculation'],
+  timezone: string = ALGIERS_TZ,
 ): ComputedPrayerTimes {
+  const safeTz = resolveSafeTimezone(timezone);
   const adhanCoords = new Coordinates(coords.lat, coords.lng);
   const params = buildCalculationParameters(calc);
-  const solarDate = new Date(year, month - 1, day);
+  const solarDate = new Date(year, month - 1, day, 12, 0, 0);
   const pt = new PrayerTimes(adhanCoords, solarDate, params);
   const sunnah = new SunnahTimes(pt);
 
@@ -215,32 +253,17 @@ export function computePrayerTimesForDate(
   const dateKey = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   const noonUtc = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
 
-  const gregorianFormatted: Record<Language, string> = {
-    ar: new Intl.DateTimeFormat('ar-DZ', {
-      timeZone: 'UTC',
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(noonUtc),
-    fr: new Intl.DateTimeFormat('fr-FR', {
-      timeZone: 'UTC',
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(noonUtc),
-    en: new Intl.DateTimeFormat('en-US', {
-      timeZone: 'UTC',
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    }).format(noonUtc),
-  };
+  const gregorianFormatted = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(noonUtc);
 
   return {
     dateKey,
+    timezone: safeTz,
     gregorianFormatted,
     hijri: computeHijriDate(year, month, day, calc.hijriAdjustment),
     times: {
@@ -261,9 +284,11 @@ export function computeTodayAndTomorrow(
   now: Date,
   coords: { lat: number; lng: number },
   calc: AppSettings['calculation'],
+  timezone: string = ALGIERS_TZ,
 ): { today: ComputedPrayerTimes; tomorrow: ComputedPrayerTimes } {
-  const parts = getAlgiersDateParts(now);
-  const today = computePrayerTimesForDate(parts.year, parts.month, parts.day, coords, calc);
+  const safeTz = resolveSafeTimezone(timezone);
+  const parts = getDatePartsInTimezone(now, safeTz);
+  const today = computePrayerTimesForDate(parts.year, parts.month, parts.day, coords, calc, safeTz);
   const nextDayUtc = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1, 12, 0, 0));
   const tomorrow = computePrayerTimesForDate(
     nextDayUtc.getUTCFullYear(),
@@ -271,6 +296,7 @@ export function computeTodayAndTomorrow(
     nextDayUtc.getUTCDate(),
     coords,
     calc,
+    safeTz,
   );
   return { today, tomorrow };
 }
@@ -280,26 +306,59 @@ export function computeMonthlyTimetable(
   month: number,
   coords: { lat: number; lng: number },
   calc: AppSettings['calculation'],
+  timezone: string = ALGIERS_TZ,
 ): ComputedPrayerTimes[] {
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const rows: ComputedPrayerTimes[] = [];
   for (let d = 1; d <= daysInMonth; d++) {
-    rows.push(computePrayerTimesForDate(year, month, d, coords, calc));
+    rows.push(computePrayerTimesForDate(year, month, d, coords, calc, timezone));
   }
   return rows;
 }
 
-export function formatTimeAlgiers(iso: string, digitStyle: DigitStyle = 'western'): string {
-  const formatted = new Intl.DateTimeFormat('en-GB', {
-    timeZone: ALGIERS_TZ,
+export function formatTimeInZone(
+  iso: string,
+  timezone: string = ALGIERS_TZ,
+  digitStyle: DigitStyle = 'western',
+  timeFormat: TimeFormat = '24h',
+): string {
+  const safeTz = resolveSafeTimezone(timezone);
+  const formatted = new Intl.DateTimeFormat(timeFormat === '12h' ? 'en-US' : 'en-GB', {
+    timeZone: safeTz,
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hour12: timeFormat === '12h',
   }).format(new Date(iso));
   return formatDigits(formatted, digitStyle);
 }
 
-export function formatDuration(ms: number, showSeconds: boolean, digitStyle: DigitStyle = 'western'): string {
+export function formatClockInZone(
+  date: Date,
+  timezone: string = ALGIERS_TZ,
+  digitStyle: DigitStyle = 'western',
+  timeFormat: TimeFormat = '24h',
+  showSeconds = true,
+): string {
+  const safeTz = resolveSafeTimezone(timezone);
+  const formatted = new Intl.DateTimeFormat(timeFormat === '12h' ? 'en-US' : 'en-GB', {
+    timeZone: safeTz,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: showSeconds ? '2-digit' : undefined,
+    hour12: timeFormat === '12h',
+  }).format(date);
+  return formatDigits(formatted, digitStyle);
+}
+
+export function formatTimeAlgiers(iso: string, digitStyle: DigitStyle = 'western'): string {
+  return formatTimeInZone(iso, ALGIERS_TZ, digitStyle, '24h');
+}
+
+export function formatDuration(
+  ms: number,
+  showSeconds: boolean,
+  digitStyle: DigitStyle = 'western',
+): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
@@ -322,13 +381,20 @@ export function getActiveCoordinates(settings: AppSettings, city: City): { lat: 
   return { lat: city.lat, lng: city.lng };
 }
 
+export function getActiveTimezone(settings: AppSettings, city: City): string {
+  if (settings.location.useCustomCoords && settings.location.customTimezone) {
+    return resolveSafeTimezone(settings.location.customTimezone);
+  }
+  return resolveSafeTimezone(city.timezone);
+}
+
 export function computeCountdownState(
   now: Date,
   today: ComputedPrayerTimes,
   tomorrow: ComputedPrayerTimes,
   settings: AppSettings,
   isSuppressedByAdhan: boolean,
-  iqamaTarget: { prayer: 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'; endMs: number; totalMs: number } | null = null,
+  iqamaTarget: { prayer: ObligatoryPrayerName; endMs: number; totalMs: number } | null = null,
 ): CountdownState {
   const nowMs = now.getTime();
   const ordered: PrayerName[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];

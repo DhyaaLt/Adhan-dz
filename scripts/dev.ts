@@ -43,7 +43,7 @@ async function main() {
     shell: isWin,
   });
 
-  const electronEnv = { ...process.env, VITE_DEV_SERVER_URL: 'http://localhost:5173' };
+  const electronEnv: NodeJS.ProcessEnv = { ...process.env, VITE_DEV_SERVER_URL: 'http://localhost:5173' };
   delete electronEnv.ELECTRON_RUN_AS_NODE;
 
   // Launch Electron pointing at Vite dev server

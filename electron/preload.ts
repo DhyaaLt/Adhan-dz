@@ -23,8 +23,8 @@ const api = {
     ipcRenderer.invoke('settings:update', patch),
   resetSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:reset'),
 
-  searchCities: (query: string, limit?: number): Promise<City[]> =>
-    ipcRenderer.invoke('cities:search', query, limit),
+  searchCities: (query: string, limit?: number, regionFilter?: string): Promise<City[]> =>
+    ipcRenderer.invoke('cities:search', query, limit, regionFilter),
   getCityById: (id: string): Promise<City | null> => ipcRenderer.invoke('cities:get', id),
   detectMyCity: (): Promise<GeoLocationResult> => ipcRenderer.invoke('cities:detect'),
 
@@ -56,6 +56,7 @@ const api = {
 
   stopAdhan: (): Promise<void> => ipcRenderer.invoke('notch:stop-adhan'),
   toggleMuteAdhan: (): Promise<void> => ipcRenderer.invoke('notch:toggle-mute'),
+  snoozeAdhan: (minutes = 5): Promise<void> => ipcRenderer.invoke('notch:snooze-adhan', minutes),
   dismissNotch: (): Promise<void> => ipcRenderer.invoke('notch:dismiss'),
   notifyAdhanAudioEnded: (): Promise<void> => ipcRenderer.invoke('notch:audio-ended'),
 
@@ -68,7 +69,7 @@ const api = {
     ipcRenderer.invoke('floating:set-expanded', expanded),
   showFloatingContextMenu: (): Promise<void> => ipcRenderer.invoke('floating:context-menu'),
 
-  // ── Auto-updater ────────────────────────────────────────────────────────
+  // Auto-updater
   checkForUpdates: (): Promise<void> => ipcRenderer.invoke('updater:check'),
   downloadUpdate: (): Promise<void> => ipcRenderer.invoke('updater:download'),
   quitAndInstall: (): Promise<void> => ipcRenderer.invoke('updater:quit-and-install'),
@@ -77,7 +78,6 @@ const api = {
     ipcRenderer.invoke('updater:whats-new-dismiss', version),
 
   onUpdaterState: (cb: (state: UpdaterState) => void): (() => void) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handler = (_e: Electron.IpcRendererEvent, state: UpdaterState) => cb(state);
     ipcRenderer.on('updater:state', handler);
     return () => ipcRenderer.removeListener('updater:state', handler);
@@ -89,7 +89,6 @@ const api = {
     return () => ipcRenderer.removeListener('updater:whats-new', handler);
   },
 
-  // ── Existing event listeners ────────────────────────────────────────────
   onStateTick: (
     cb: (data: { today: ComputedPrayerTimes; tomorrow: ComputedPrayerTimes; countdown: CountdownState }) => void,
   ): (() => void) => {
@@ -101,10 +100,12 @@ const api = {
     return () => ipcRenderer.removeListener('scheduler:tick', handler);
   },
 
-  onSettingsChanged: (cb: (payload: { settings: AppSettings; activeCity: City; voices: AdhanVoice[] }) => void): (() => void) => {
+  onSettingsChanged: (
+    cb: (payload: { settings: AppSettings; activeCity: City; activeTimezone: string; voices: AdhanVoice[] }) => void,
+  ): (() => void) => {
     const handler = (
       _e: Electron.IpcRendererEvent,
-      payload: { settings: AppSettings; activeCity: City; voices: AdhanVoice[] },
+      payload: { settings: AppSettings; activeCity: City; activeTimezone: string; voices: AdhanVoice[] },
     ) => cb(payload);
     ipcRenderer.on('settings:changed', handler);
     return () => ipcRenderer.removeListener('settings:changed', handler);

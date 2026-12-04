@@ -42,6 +42,8 @@ export interface IndexedCity {
   arWilayaNorm: string;
   latNorm: string;
   latWilayaNorm: string;
+  countryNorm: string;
+  regionNorm: string;
   codeNorm: string;
 }
 
@@ -52,18 +54,30 @@ export function buildCityIndex(cities: City[]): IndexedCity[] {
     arWilayaNorm: normalizeArabic(city.wilayaAr),
     latNorm: normalizeLatin(city.nameLat),
     latWilayaNorm: normalizeLatin(city.wilayaLat),
-    codeNorm: city.wilayaCode,
+    countryNorm: normalizeLatin(city.country ?? (city.isGlobal ? city.wilayaLat : 'Algeria')),
+    regionNorm: normalizeLatin(city.region ?? (city.isGlobal ? 'Global' : 'Algeria')),
+    codeNorm: city.wilayaCode.toLowerCase(),
   }));
 }
 
-export function searchCities(index: IndexedCity[], rawQuery: string, limit = 50): City[] {
+export function searchCities(
+  index: IndexedCity[],
+  rawQuery: string,
+  limit = 60,
+  regionFilter = 'all',
+): City[] {
   const trimmed = rawQuery.trim();
+  const normalizedRegion = regionFilter === 'all' ? '' : normalizeLatin(regionFilter);
+  const filteredIndex = normalizedRegion
+    ? index.filter((item) => item.regionNorm === normalizedRegion)
+    : index;
+
   if (!trimmed) {
-    return [...index]
+    return [...filteredIndex]
       .sort((a, b) => {
-        if (Boolean(a.city.isCapital) !== Boolean(b.city.isCapital)) {
-          return a.city.isCapital ? -1 : 1;
-        }
+        const aTop = a.city.isCapital || a.city.isGlobal ? 1 : 0;
+        const bTop = b.city.isCapital || b.city.isGlobal ? 1 : 0;
+        if (aTop !== bTop) return bTop - aTop;
         return (b.city.population ?? 0) - (a.city.population ?? 0);
       })
       .slice(0, limit)
@@ -77,10 +91,10 @@ export function searchCities(index: IndexedCity[], rawQuery: string, limit = 50)
 
   const scored: Array<{ city: City; score: number }> = [];
 
-  for (const item of index) {
+  for (const item of filteredIndex) {
     let score = 0;
 
-    if (qDigits && qDigits.length <= 2 && item.codeNorm === qDigits.padStart(2, '0')) {
+    if (qDigits && qDigits.length <= 2 && !item.city.isGlobal && item.codeNorm === qDigits.padStart(2, '0')) {
       score = Math.max(score, item.city.isCapital ? 980 : 620);
     }
 
@@ -99,13 +113,16 @@ export function searchCities(index: IndexedCity[], rawQuery: string, limit = 50)
       else if (item.latNorm.startsWith(qLat)) score = Math.max(score, 900);
       else if (item.latNorm.split(' ').some((w) => w.startsWith(qLat))) score = Math.max(score, 820);
       else if (item.latNorm.includes(qLat)) score = Math.max(score, 740);
+      else if (item.countryNorm === qLat) score = Math.max(score, 720);
+      else if (item.countryNorm.includes(qLat)) score = Math.max(score, 620);
       else if (item.latWilayaNorm === qLat) score = Math.max(score, item.city.isCapital ? 880 : 600);
       else if (item.latWilayaNorm.includes(qLat)) score = Math.max(score, item.city.isCapital ? 720 : 520);
+      else if (item.codeNorm === qLat) score = Math.max(score, 580);
       else if (qLat.length >= 3 && isSubsequence(qLat, item.latNorm)) score = Math.max(score, 400);
     }
 
     if (score > 0) {
-      const capBonus = item.city.isCapital ? 35 : 0;
+      const capBonus = item.city.isCapital ? 35 : item.city.isGlobal ? 20 : 0;
       const popBonus = Math.min(25, Math.log10(Math.max(10, item.city.population ?? 1000)) * 4);
       scored.push({ city: item.city, score: score + capBonus + popBonus });
     }

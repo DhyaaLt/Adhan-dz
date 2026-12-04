@@ -76,20 +76,20 @@ function renderAppIconRgba(size: number): Uint8Array {
 
       const edgeAlpha = squircle > 0.96 ? Math.max(0, Math.min(1, (1.04 - squircle) / 0.08)) : 1;
 
-      // Deep emerald Algerian-inspired gradient background
-      const t = (y / size) * 0.7 + (x / size) * 0.3;
-      let r = Math.round(6 + (14 - 6) * t);
-      let g = Math.round(78 + (116 - 78) * (1 - t * 0.5));
-      let b = Math.round(52 + (78 - 52) * (1 - t * 0.5));
+      // Minimalist obsidian black background with subtle vertical depth
+      const t = y / size;
+      let r = Math.round(9 + 6 * (1 - t));
+      let g = Math.round(9 + 6 * (1 - t));
+      let b = Math.round(11 + 6 * (1 - t));
 
-      // Subtle inner gold-emerald border ring
-      if (squircle > 0.85 && squircle <= 0.94) {
-        r = Math.round(r * 0.75 + 212 * 0.25);
-        g = Math.round(g * 0.75 + 175 * 0.25);
-        b = Math.round(b * 0.75 + 95 * 0.25);
+      // Crisp inner monochrome hairline ring
+      if (squircle > 0.86 && squircle <= 0.93) {
+        r = 68;
+        g = 68;
+        b = 74;
       }
 
-      // Crescent moon (white/warm ivory)
+      // Crescent moon (crisp pure white)
       const dx1 = x + 0.5 - (cx - size * 0.02);
       const dy1 = y + 0.5 - cy;
       const d1 = Math.hypot(dx1, dy1);
@@ -99,19 +99,19 @@ function renderAppIconRgba(size: number): Uint8Array {
 
       const inCrescent = d1 <= size * 0.26 && d2 >= size * 0.205;
 
-      // 5-point star inside crescent opening
+      // 4-point meridian star inside crescent opening
       const sx = x + 0.5 - (cx + size * 0.13);
-      const sy = y + 0.5 - (cy - size * 0.03);
+      const sy = y + 0.5 - (cy - size * 0.02);
       const sr = Math.hypot(sx, sy);
-      const ang = Math.atan2(sy, sx) - Math.PI / 2;
+      const ang = Math.atan2(sy, sx);
       const starRadius =
-        size * 0.085 * (0.45 + 0.55 * Math.pow(Math.max(0, Math.cos(2.5 * ang)), 2));
+        size * 0.08 * (0.28 + 0.72 * Math.pow(Math.abs(Math.cos(2 * ang)), 3));
       const inStar = sr <= starRadius;
 
       if (inCrescent || inStar) {
-        r = 248;
+        r = 250;
         g = 250;
-        b = 249;
+        b = 252;
       }
 
       data[idx] = r;

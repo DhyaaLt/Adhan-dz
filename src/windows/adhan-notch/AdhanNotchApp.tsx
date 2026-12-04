@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, Square, X, Sparkles, Clock } from 'lucide-react';
+import { AlarmClock, Clock, Sparkles, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { ADHKAR_CATEGORY_LABELS, PRAYER_LABELS, UI_STRINGS, formatDigits } from '../../shared/i18n';
 import { formatDuration } from '../../shared/prayer';
 import type { AdhanNotchState, AppSettings, CountdownState } from '../../shared/types';
@@ -41,6 +41,9 @@ export const AdhanNotchApp: React.FC = () => {
   };
 
   useEffect(() => {
+    document.documentElement.dir = 'ltr';
+    document.documentElement.lang = 'en';
+
     window.adhanApi.getBootstrap().then((boot) => {
       setSettings(boot.settings);
       setState(boot.notchState);
@@ -67,22 +70,20 @@ export const AdhanNotchApp: React.FC = () => {
     };
   }, []);
 
-  // Audio playback & real-time Web Audio waveform when state.kind === 'adhan'
   useEffect(() => {
-    if (state.kind !== 'adhan') {
+    if (state.kind !== 'adhan' || state.notificationMode === 'notification') {
       if (audioRef.current) {
         stopAllAudio();
       }
       if (state.kind === 'adhkar' && state.playSoftSound) {
         const chime = new Audio('adhan-media://builtin/adhkar-chime.wav');
-        chime.volume = Math.min(1, (settings?.adhan.volume ?? 0.7) * 0.65);
+        chime.volume = Math.min(1, (settings?.adhan.volume ?? 0.7) * 0.6);
         chimeAudioRef.current = chime;
         chime.play().catch(() => undefined);
       }
       return;
     }
 
-    // If already playing same adhan and only mute changed, adjust gain without restarting
     if (audioRef.current && gainNodeRef.current && audioCtxRef.current) {
       const targetVol = state.muted ? 0 : state.volume;
       gainNodeRef.current.gain.setTargetAtTime(targetVol, audioCtxRef.current.currentTime, 0.08);
@@ -148,21 +149,30 @@ export const AdhanNotchApp: React.FC = () => {
       window.adhanApi.notifyAdhanAudioEnded().catch(() => undefined);
     });
 
-    audio.play().catch(() => {
-      // Fallback if autoplay blocked
-    });
-  }, [state]);
+    audio.play().catch(() => undefined);
+  }, [settings?.adhan.volume, state]);
 
-  const lang = settings?.general.language ?? 'ar';
+  const handleStopWithFade = () => {
+    if (
+      state.kind === 'adhan' &&
+      state.fadeOutEnabled &&
+      gainNodeRef.current &&
+      audioCtxRef.current &&
+      !state.muted
+    ) {
+      const fadeSec = Math.max(0.2, Math.min(2, state.fadeOutSeconds));
+      gainNodeRef.current.gain.setTargetAtTime(0.001, audioCtxRef.current.currentTime, fadeSec / 3);
+      setTimeout(() => {
+        stopAllAudio();
+        window.adhanApi.stopAdhan().catch(() => undefined);
+      }, Math.min(450, Math.round(fadeSec * 250)));
+      return;
+    }
+    stopAllAudio();
+    window.adhanApi.stopAdhan().catch(() => undefined);
+  };
+
   const digits = settings?.general.digitStyle ?? 'western';
-  const t = UI_STRINGS[lang];
-  const isRtl = lang === 'ar';
-
-  useEffect(() => {
-    document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
-    document.documentElement.lang = lang;
-  }, [isRtl, lang]);
-
   const visible = state.kind !== 'hidden';
 
   const onEnterPill = () => {
@@ -174,13 +184,13 @@ export const AdhanNotchApp: React.FC = () => {
 
   let sizeClass = 'w-[140px] h-[32px] opacity-0 scale-90 -translate-y-4 pointer-events-none';
   if (state.kind === 'adhan') {
-    sizeClass = 'w-[490px] min-h-[154px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
+    sizeClass = 'w-[515px] min-h-[160px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
   } else if (state.kind === 'dua') {
-    sizeClass = 'w-[510px] min-h-[178px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
+    sizeClass = 'w-[520px] min-h-[180px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
   } else if (state.kind === 'pre_adhan') {
-    sizeClass = 'w-[390px] min-h-[68px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
+    sizeClass = 'w-[430px] min-h-[72px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
   } else if (state.kind === 'adhkar') {
-    sizeClass = 'w-[470px] min-h-[108px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
+    sizeClass = 'w-[480px] min-h-[116px] opacity-100 scale-100 translate-y-2 pointer-events-auto';
   }
 
   return (
@@ -188,34 +198,44 @@ export const AdhanNotchApp: React.FC = () => {
       <div
         onMouseEnter={visible ? onEnterPill : undefined}
         onMouseLeave={visible ? onLeavePill : undefined}
-        className={`notch-spring relative rounded-[28px] bg-[#060b09]/95 text-white border border-emerald-500/35 shadow-[0_18px_48px_rgba(0,0,0,0.68)] backdrop-blur-xl px-5 py-3.5 overflow-hidden ${sizeClass}`}
+        className={`notch-spring relative rounded-[26px] bg-[#050506]/96 text-white border border-white/22 shadow-[0_20px_52px_rgba(0,0,0,0.8)] backdrop-blur-xl px-5 py-3.5 overflow-hidden ${sizeClass}`}
       >
-        {/* Subtle top Algerian emerald glow strip */}
-        <div className="pointer-events-none absolute inset-x-10 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-400/75 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-white/45 to-transparent" />
 
         {state.kind === 'pre_adhan' && (
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-white shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
-              <div>
-                <div className="text-sm font-semibold text-emerald-200">
-                  {t.preAdhanText} {PRAYER_LABELS[state.prayer][lang]}
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-white truncate">
+                  {UI_STRINGS.preAdhanText} {PRAYER_LABELS[state.prayer]}
                 </div>
-                <div className="text-xs text-zinc-300">
-                  {state.cityLabel} • {state.timeFormatted} •{' '}
-                  {formatDigits(state.minutesRemaining, digits)} {t.minutesUnit}
+                <div className="text-xs text-zinc-400 font-mono truncate">
+                  {state.cityLabel} · {state.timeFormatted} · {formatDigits(state.minutesRemaining, digits)}{' '}
+                  {UI_STRINGS.minutesUnit}
                 </div>
               </div>
             </div>
-            <button
-              onClick={() => window.adhanApi.dismissNotch()}
-              className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition"
-              title={t.close}
-            >
-              <X className="w-4 h-4" />
-            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => void window.adhanApi.snoozeAdhan(5)}
+                className="px-2.5 py-1 rounded-full border border-white/20 hover:bg-white/12 text-[11px] font-semibold flex items-center gap-1 transition"
+                title="Snooze 5 minutes"
+              >
+                <AlarmClock className="w-3 h-3" />
+                <span>{UI_STRINGS.snooze5m}</span>
+              </button>
+              <button
+                onClick={() => void window.adhanApi.dismissNotch()}
+                className="p-1.5 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition"
+                title={UI_STRINGS.close}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -223,57 +243,73 @@ export const AdhanNotchApp: React.FC = () => {
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-emerald-300/90 font-semibold">
-                  {state.cityLabel} • {state.timeFormatted}
+                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-mono">
+                  {state.cityLabel} · {state.timeFormatted}
                 </div>
-                <h2 className="font-sacred text-xl font-bold text-white mt-0.5 leading-snug">
+                <h2 className="font-editorial text-xl font-bold text-white mt-0.5 leading-snug">
                   {state.isFriday && state.prayer === 'dhuhr'
-                    ? 'حان وقت صلاة الجمعة'
-                    : `حان الآن موعد أذان ${PRAYER_LABELS[state.prayer].ar}`}
+                    ? UI_STRINGS.jummahTitle
+                    : `${UI_STRINGS.nowAdhanFor} ${PRAYER_LABELS[state.prayer]}`}
                 </h2>
                 {state.prayer === 'fajr' && (
-                  <div className="font-sacred text-sm text-amber-300 mt-0.5">
-                    الصلاة خير من النوم
-                  </div>
+                  <div className="text-xs text-zinc-300 mt-0.5 italic">{UI_STRINGS.fajrTagline}</div>
                 )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
+                {state.notificationMode !== 'notification' && (
+                  <button
+                    onClick={() => void window.adhanApi.toggleMuteAdhan()}
+                    className="px-2.5 py-1.5 rounded-full border border-white/20 hover:bg-white/12 text-xs font-medium flex items-center gap-1 transition"
+                    title={state.muted ? UI_STRINGS.unmute : UI_STRINGS.mute}
+                  >
+                    {state.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    <span>{state.muted ? UI_STRINGS.unmute : UI_STRINGS.mute}</span>
+                  </button>
+                )}
+
                 <button
-                  onClick={() => window.adhanApi.toggleMuteAdhan()}
-                  className="px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium flex items-center gap-1.5 transition"
-                  title={state.muted ? t.unmute : t.mute}
+                  onClick={() => void window.adhanApi.snoozeAdhan(5)}
+                  className="px-2.5 py-1.5 rounded-full border border-white/20 hover:bg-white/12 text-xs font-medium flex items-center gap-1 transition"
+                  title="Snooze 5 minutes"
                 >
-                  {state.muted ? <VolumeX className="w-3.5 h-3.5 text-amber-300" /> : <Volume2 className="w-3.5 h-3.5 text-emerald-300" />}
-                  <span>{state.muted ? t.unmute : t.mute}</span>
+                  <AlarmClock className="w-3.5 h-3.5" />
+                  <span>5m</span>
                 </button>
+
                 <button
-                  onClick={() => window.adhanApi.stopAdhan()}
-                  className="px-2.5 py-1.5 rounded-full bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 text-xs font-medium flex items-center gap-1.5 transition"
-                  title={t.stop}
+                  onClick={handleStopWithFade}
+                  className="px-3 py-1.5 rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-bold flex items-center gap-1 transition"
+                  title={UI_STRINGS.stop}
                 >
                   <Square className="w-3 h-3 fill-current" />
-                  <span>{t.stop}</span>
+                  <span>{UI_STRINGS.stop}</span>
                 </button>
               </div>
             </div>
 
-            {/* Live Audio Waveform */}
-            <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/10">
+            {/* Live Monochrome Audio Waveform */}
+            <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-white/12">
               <div className="flex items-end gap-1 h-7 flex-1 justify-center">
                 {bars.map((v, idx) => (
                   <span
                     key={idx}
                     className={`w-1.5 rounded-full transition-all duration-75 ${
-                      state.muted ? 'bg-zinc-600' : 'bg-gradient-to-t from-emerald-600 to-emerald-300'
+                      state.muted || state.notificationMode === 'notification'
+                        ? 'bg-zinc-700'
+                        : 'bg-gradient-to-t from-zinc-500 to-white'
                     }`}
-                    style={{ height: `${Math.round((state.muted ? 0.16 : v) * 26)}px` }}
+                    style={{
+                      height: `${Math.round(
+                        (state.muted || state.notificationMode === 'notification' ? 0.16 : v) * 26,
+                      )}px`,
+                    }}
                   />
                 ))}
               </div>
               {state.iqamaMinutes > 0 && (
-                <div className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-200 shrink-0">
-                  {t.iqamaIn} {formatDigits(state.iqamaMinutes, digits)} {t.minutesUnit}
+                <div className="text-[11px] font-mono px-2.5 py-1 rounded-full border border-white/20 bg-white/8 text-zinc-200 shrink-0">
+                  {UI_STRINGS.iqamaIn} {formatDigits(state.iqamaMinutes, digits)} {UI_STRINGS.minutesUnit}
                 </div>
               )}
             </div>
@@ -283,61 +319,58 @@ export const AdhanNotchApp: React.FC = () => {
         {state.kind === 'dua' && (
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                {ADHKAR_CATEGORY_LABELS.after_adhan[lang]}
+                {ADHKAR_CATEGORY_LABELS.after_adhan}
               </span>
               <div className="flex items-center gap-2">
                 {iqamaMs !== null && iqamaMs > 0 && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                    {t.iqamaIn} {formatDuration(iqamaMs, true, digits)}
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white text-black font-bold">
+                    {UI_STRINGS.iqamaIn} {formatDuration(iqamaMs, true, digits)}
                   </span>
                 )}
                 <button
-                  onClick={() => window.adhanApi.dismissNotch()}
+                  onClick={() => void window.adhanApi.dismissNotch()}
                   className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
-            <p className="font-sacred text-[17px] text-white text-center leading-relaxed px-1">
+            {state.dua.textEn && (
+              <p className="text-xs text-zinc-300 leading-relaxed">{state.dua.textEn}</p>
+            )}
+            <p className="font-sacred text-base text-white text-right leading-relaxed" dir="rtl">
               {state.dua.textAr}
             </p>
-            <div className="text-[11px] text-emerald-200/75 text-center">
-              {state.dua.source}
-            </div>
+            <div className="text-[11px] text-zinc-500">{state.dua.source}</div>
           </div>
         )}
 
         {state.kind === 'adhkar' && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-emerald-300">
-                {ADHKAR_CATEGORY_LABELS[state.item.category][lang]}
+              <span className="text-[11px] font-semibold text-zinc-300 uppercase tracking-wider">
+                {ADHKAR_CATEGORY_LABELS[state.item.category]}
                 {state.item.repetitions > 1
                   ? ` (${formatDigits(state.item.repetitions, digits)}×)`
                   : ''}
               </span>
               <button
-                onClick={() => window.adhanApi.dismissNotch()}
+                onClick={() => void window.adhanApi.dismissNotch()}
                 className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition"
-                title={t.close}
+                title={UI_STRINGS.close}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="font-sacred text-[16px] text-white leading-relaxed">
+            {state.item.textEn && (
+              <p className="text-xs text-zinc-200 leading-relaxed">{state.item.textEn}</p>
+            )}
+            <p className="font-sacred text-[15px] text-white text-right leading-relaxed" dir="rtl">
               {state.item.textAr}
             </p>
-            <div className="text-[11px] text-zinc-400 flex items-center justify-between gap-2">
-              <span>{state.item.source}</span>
-              {lang !== 'ar' && (state.item.textFr || state.item.textEn) && (
-                <span className="truncate max-w-[230px] text-zinc-300">
-                  {lang === 'fr' ? state.item.textFr : state.item.textEn}
-                </span>
-              )}
-            </div>
+            <div className="text-[11px] text-zinc-500 truncate">{state.item.source}</div>
           </div>
         )}
       </div>

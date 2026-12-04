@@ -5,6 +5,7 @@ import {
   ipcMain,
   Menu,
   net,
+  Notification,
   powerMonitor,
   protocol,
   screen,
@@ -14,22 +15,28 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DEVELOPER_NAME_AR, DEVELOPER_NAME_LAT, GITHUB_URL } from '../src/shared/constants';
+import { DEVELOPER_NAME, GITHUB_URL } from '../src/shared/constants';
 import { DEFAULT_CITY } from '../src/shared/defaults';
-import { PRAYER_LABELS, UI_STRINGS } from '../src/shared/i18n';
-import { computeMonthlyTimetable, formatTimeAlgiers, getActiveCoordinates } from '../src/shared/prayer';
-import { buildCityIndex, findNearestCity, searchCities, type IndexedCity } from '../src/shared/search';
+import { NOTIFICATION_MODE_LABELS, PRAYER_LABELS, UI_STRINGS } from '../src/shared/i18n';
+import {
+  computeMonthlyTimetable,
+  formatTimeInZone,
+  getActiveCoordinates,
+  getActiveTimezone,
+} from '../src/shared/prayer';
 import type {
   AdhanNotchState,
-  AdhanVoice,
   AdhkarItem,
   AppSettings,
-  City,
   GeoLocationResult,
   ObligatoryPrayerName,
+  PrayerNotificationMode,
 } from '../src/shared/types';
 import { FullscreenDetector } from './fullscreen';
 import { PrayerScheduler } from './scheduler';
+import { AudioLibraryService } from './services/audio-library';
+import { CityDirectoryService } from './services/cities';
+import { ScheduleCacheService } from './services/schedule-cache';
 import { SettingsStore } from './store';
 import {
   pushUpdaterState,
@@ -53,7 +60,7 @@ import {
   snapFloatingPosition,
 } from './windows';
 
-// Register custom scheme before app ready so media playback obeys strict CSP
+// Register custom scheme before app ready so bundled & imported audio obeys strict CSP
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'adhan-media',
@@ -77,9 +84,10 @@ let tray: Tray | null = null;
 let settingsStore: SettingsStore;
 let scheduler: PrayerScheduler;
 let fullscreenDetector: FullscreenDetector;
+let cityService: CityDirectoryService;
+let audioLibrary: AudioLibraryService;
+let scheduleCache: ScheduleCacheService;
 
-let allCities: City[] = [];
-let cityIndex: IndexedCity[] = [];
 let allAdhkar: AdhkarItem[] = [];
 let currentNotchState: AdhanNotchState = { kind: 'hidden' };
 let notchHideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -87,55 +95,11 @@ let notchDismissTimeout: ReturnType<typeof setTimeout> | null = null;
 let fullscreenPollTimer: ReturnType<typeof setInterval> | null = null;
 let floatingExpanded = false;
 
-function getCustomAudioDir(): string {
-  const dir = path.join(app.getPath('userData'), 'custom-adhan');
-  fs.mkdirSync(dir, { recursive: true });
-  return dir;
-}
-
-function getCustomManifestPath(): string {
-  return path.join(getCustomAudioDir(), 'custom-manifest.json');
-}
-
-function loadVoices(): AdhanVoice[] {
-  const builtInPath = resolveResource('assets', 'adhan', 'manifest.json');
-  let builtIn: AdhanVoice[] = [];
-  if (fs.existsSync(builtInPath)) {
-    try {
-      builtIn = JSON.parse(fs.readFileSync(builtInPath, 'utf8')) as AdhanVoice[];
-    } catch {
-      builtIn = [];
-    }
-  }
-  const customPath = getCustomManifestPath();
-  let custom: AdhanVoice[] = [];
-  if (fs.existsSync(customPath)) {
-    try {
-      custom = JSON.parse(fs.readFileSync(customPath, 'utf8')) as AdhanVoice[];
-    } catch {
-      custom = [];
-    }
-  }
-  return [...builtIn, ...custom];
-}
-
-function getActiveCity(settings: AppSettings): City {
-  const found = allCities.find((c) => c.id === settings.location.cityId);
-  return found ?? allCities[0] ?? DEFAULT_CITY;
-}
-
-function getCityLabel(settings: AppSettings, city: City): string {
-  const lang = settings.general.language;
-  if (settings.location.useCustomCoords) {
-    return lang === 'ar' ? settings.location.customNameAr : settings.location.customNameLat;
-  }
-  return lang === 'ar' ? city.nameAr : city.nameLat;
-}
-
 function broadcastSettings(settings: AppSettings): void {
-  const activeCity = getActiveCity(settings);
-  const voices = loadVoices();
-  const payload = { settings, activeCity, voices };
+  const activeCity = cityService.getActiveCity(settings);
+  const activeTimezone = getActiveTimezone(settings, activeCity);
+  const voices = audioLibrary.listVoices();
+  const payload = { settings, activeCity, activeTimezone, voices };
   for (const win of [mainWindow, adhanNotchWindow, floatingNotchWindow]) {
     if (win && !win.isDestroyed()) {
       win.webContents.send('settings:changed', payload);
@@ -143,10 +107,32 @@ function broadcastSettings(settings: AppSettings): void {
   }
 }
 
+function showNativeDesktopToast(title: string, body: string): void {
+  try {
+    if (!Notification.isSupported()) return;
+    const iconPath = resolveResource('assets', 'icons', 'icon.png');
+    const toast = new Notification({
+      title,
+      body,
+      icon: fs.existsSync(iconPath) ? iconPath : undefined,
+      silent: true,
+    });
+    toast.on('click', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    });
+    toast.show();
+  } catch {
+    // ignore OS notification permission edge cases
+  }
+}
+
 function setAdhanNotchState(next: AdhanNotchState): void {
   currentNotchState = next;
-  // Notify updater so it can defer update-available UI
   setNotchActive(next.kind !== 'hidden');
+
   if (notchHideTimer) {
     clearTimeout(notchHideTimer);
     notchHideTimer = null;
@@ -158,7 +144,7 @@ function setAdhanNotchState(next: AdhanNotchState): void {
 
   const isVisible = next.kind !== 'hidden';
   scheduler.setAdhanSuppression(isVisible);
-  syncFloatingVisibility();
+  void syncFloatingVisibility();
 
   if (adhanNotchWindow && !adhanNotchWindow.isDestroyed()) {
     if (isVisible) {
@@ -179,6 +165,8 @@ function setAdhanNotchState(next: AdhanNotchState): void {
       }, 360);
     }
   }
+
+  updateTrayMenu(settingsStore.getAll());
 }
 
 async function shouldHideForFullscreen(settings: AppSettings): Promise<boolean> {
@@ -220,22 +208,49 @@ async function syncFloatingVisibility(): Promise<void> {
   }
 }
 
-function showAdhanForPrayer(prayer: ObligatoryPrayerName, isFriday: boolean, prayerTimeIso: string): void {
+function showAdhanForPrayer(
+  prayer: ObligatoryPrayerName,
+  isFriday: boolean,
+  prayerTimeIso: string,
+  notificationMode?: PrayerNotificationMode,
+): void {
   const settings = settingsStore.getAll();
+  const effectiveMode = notificationMode ?? settings.adhan.prayerModes[prayer] ?? 'full';
+  if (effectiveMode === 'silent' || settings.general.quietMode) return;
+
+  const city = cityService.getActiveCity(settings);
+  const timezone = getActiveTimezone(settings, city);
+  const cityLabel = cityService.getCityDisplayName(settings, city);
+  const timeFormatted = formatTimeInZone(prayerTimeIso, timezone, settings.general.digitStyle, settings.general.timeFormat);
+  const prayerTitle = isFriday && prayer === 'dhuhr' ? 'Jumu’ah' : PRAYER_LABELS[prayer];
+
+  if (effectiveMode === 'notification' || settings.adhan.systemToastOnPrayer) {
+    showNativeDesktopToast(
+      `${prayerTitle} Prayer — ${timeFormatted}`,
+      `${cityLabel} · ${NOTIFICATION_MODE_LABELS[effectiveMode]}`,
+    );
+  }
+
   if (!settings.notches.adhanNotchEnabled) return;
 
   void (async () => {
     if (await shouldHideForFullscreen(settings)) return;
 
-    const city = getActiveCity(settings);
-    const voices = loadVoices();
-    const targetVoiceId = prayer === 'fajr' ? settings.adhan.fajrVoiceId : settings.adhan.voiceId;
-    let voice = voices.find((v) => v.id === targetVoiceId) ?? voices[0];
+    const voices = audioLibrary.listVoices();
+    const targetVoiceId =
+      effectiveMode === 'short'
+        ? settings.adhan.shortVoiceId
+        : prayer === 'fajr'
+          ? settings.adhan.fajrVoiceId
+          : settings.adhan.voiceId;
 
-    if (settings.adhan.mode === 'beep') {
-      voice = voices.find((v) => v.id === 'soft-beep') ?? voice;
-    } else if (settings.adhan.mode === 'takbeer') {
-      voice = voices.find((v) => v.id === 'takbeer-chime') ?? voice;
+    let voice = voices.find((v) => v.id === targetVoiceId) ?? voices[0];
+    if (effectiveMode === 'full') {
+      if (settings.adhan.mode === 'beep') {
+        voice = voices.find((v) => v.id === 'soft-beep') ?? voice;
+      } else if (settings.adhan.mode === 'takbeer') {
+        voice = voices.find((v) => v.id === 'takbeer-chime') ?? voice;
+      }
     }
 
     if (settings.adhan.iqamaEnabled) {
@@ -246,15 +261,26 @@ function showAdhanForPrayer(prayer: ObligatoryPrayerName, isFriday: boolean, pra
       kind: 'adhan',
       prayer,
       isFriday,
-      cityLabel: getCityLabel(settings, city),
-      timeFormatted: formatTimeAlgiers(prayerTimeIso, settings.general.digitStyle),
+      cityLabel,
+      timeFormatted,
       voice,
-      mode: settings.adhan.mode,
+      notificationMode: effectiveMode,
+      mode: effectiveMode === 'short' ? 'takbeer' : settings.adhan.mode,
       volume: settings.adhan.volume,
       fadeInSeconds: settings.adhan.fadeInSeconds,
-      muted: false,
+      fadeOutEnabled: settings.adhan.fadeOutEnabled,
+      fadeOutSeconds: settings.adhan.fadeOutSeconds,
+      muted: effectiveMode === 'notification',
       iqamaMinutes: settings.adhan.iqamaEnabled ? settings.adhan.iqamaMinutes[prayer] : 0,
     });
+
+    if (effectiveMode === 'notification') {
+      notchDismissTimeout = setTimeout(() => {
+        if (currentNotchState.kind === 'adhan') {
+          setAdhanNotchState({ kind: 'hidden' });
+        }
+      }, 15_000);
+    }
   })();
 }
 
@@ -266,7 +292,9 @@ function transitionToPostAdhanDua(prayer: ObligatoryPrayerName): void {
       category: 'after_adhan' as const,
       textAr:
         'اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-      source: 'صحيح البخاري (614)',
+      textEn:
+        'O Allah, Lord of this perfect call and established prayer, grant Muhammad al-Wasilah and excellence, and raise him to the praiseworthy station that You have promised him.',
+      source: 'Sahih al-Bukhari (614)',
       repetitions: 1,
     };
 
@@ -291,6 +319,7 @@ function transitionToPostAdhanDua(prayer: ObligatoryPrayerName): void {
 
 function showAdhkarNotch(item: AdhkarItem): void {
   const settings = settingsStore.getAll();
+  if (settings.general.quietMode) return;
   if (currentNotchState.kind === 'adhan' || currentNotchState.kind === 'dua') return;
 
   void (async () => {
@@ -322,104 +351,119 @@ function applyAutoLaunch(settings: AppSettings): void {
   }
 }
 
+function openAndNavigate(target?: string): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (target) {
+    mainWindow.webContents.send('main:navigate', target);
+  }
+}
+
 function updateTrayMenu(settings: AppSettings): void {
   if (!tray) return;
-  const lang = settings.general.language;
-  const t = UI_STRINGS[lang];
+  const activeCity = cityService.getActiveCity(settings);
+  const timezone = getActiveTimezone(settings, activeCity);
   const snap = scheduler.getSnapshot();
-  const nextLabel = `${PRAYER_LABELS[snap.countdown.nextPrayer][lang]} — ${formatTimeAlgiers(
+  const nextTime = formatTimeInZone(
     snap.countdown.nextPrayerTimeIso,
+    timezone,
     settings.general.digitStyle,
-  )}`;
+    settings.general.timeFormat,
+  );
+  const nextLabel = `${PRAYER_LABELS[snap.countdown.nextPrayer]} — ${nextTime}`;
 
-  const menu = Menu.buildFromTemplate([
-    { label: `${t.nextPrayer}: ${nextLabel}`, enabled: false },
+  const template: Electron.MenuItemConstructorOptions[] = [
+    { label: `${UI_STRINGS.nextPrayer}: ${nextLabel}`, enabled: false },
     { type: 'separator' },
     {
-      label: t.trayShow,
+      label: UI_STRINGS.trayShow,
+      click: () => openAndNavigate(),
+    },
+    {
+      label: UI_STRINGS.trayQuran,
+      click: () => openAndNavigate('quran'),
+    },
+    {
+      label: UI_STRINGS.trayCompactNotch,
+      type: 'checkbox',
+      checked: settings.notches.floating.enabled,
       click: () => {
-        if (mainWindow) {
-          mainWindow.show();
-          mainWindow.focus();
-        }
+        const cur = settingsStore.getAll();
+        const next = settingsStore.update({
+          notches: {
+            ...cur.notches,
+            floating: {
+              ...cur.notches.floating,
+              enabled: !cur.notches.floating.enabled,
+              hiddenUntilTimestamp: null,
+            },
+          },
+        });
+        void syncFloatingVisibility();
+        updateTrayMenu(next);
+        broadcastSettings(next);
       },
     },
     {
-      label: t.traySettings,
+      label: UI_STRINGS.trayQuietMode,
+      type: 'checkbox',
+      checked: settings.general.quietMode,
       click: () => {
-        if (mainWindow) {
-          mainWindow.show();
-          mainWindow.focus();
-          mainWindow.webContents.send('main:navigate', 'settings');
-        }
+        const cur = settingsStore.getAll();
+        const next = settingsStore.update({
+          general: {
+            ...cur.general,
+            quietMode: !cur.general.quietMode,
+          },
+        });
+        scheduler.updateConfig(next, cityService.getActiveCity(next));
+        updateTrayMenu(next);
+        broadcastSettings(next);
       },
+    },
+  ];
+
+  if (currentNotchState.kind === 'adhan') {
+    template.push(
+      { type: 'separator' },
+      {
+        label: UI_STRINGS.trayStopAdhan,
+        click: () => setAdhanNotchState({ kind: 'hidden' }),
+      },
+    );
+  }
+
+  template.push(
+    { type: 'separator' },
+    {
+      label: UI_STRINGS.traySettings,
+      click: () => openAndNavigate('settings'),
+    },
+    {
+      label: UI_STRINGS.trayAbout,
+      click: () => openAndNavigate('settings:about'),
     },
     { type: 'separator' },
     {
-      label: t.trayAbout,
-      click: () => {
-        if (mainWindow) {
-          mainWindow.show();
-          mainWindow.focus();
-          mainWindow.webContents.send('main:navigate', 'settings:about');
-        }
-      },
-    },
-    { type: 'separator' },
-    {
-      label: t.trayQuit,
+      label: UI_STRINGS.trayQuit,
       click: () => {
         isQuitting = true;
         app.quit();
       },
     },
-  ]);
-  tray.setContextMenu(menu);
-  tray.setToolTip(`${t.appName} — ${nextLabel}`);
-}
+  );
 
-function importAudioFromLocalPath(sourcePath: string): AdhanVoice | null {
-  const ext = path.extname(sourcePath).toLowerCase();
-  if (!['.mp3', '.ogg', '.wav', '.oga', '.m4a'].includes(ext)) return null;
-  if (!fs.existsSync(sourcePath)) return null;
-
-  const customDir = getCustomAudioDir();
-  const safeBase = path.basename(sourcePath, ext).replace(/[^a-zA-Z0-9_\-\u0600-\u06FF ]/g, '_');
-  const id = `custom-${Date.now()}`;
-  const destFile = `${id}${ext}`;
-  fs.copyFileSync(sourcePath, path.join(customDir, destFile));
-
-  const voice: AdhanVoice = {
-    id,
-    nameAr: safeBase,
-    nameFr: safeBase,
-    nameEn: safeBase,
-    muezzin: 'Custom Import',
-    file: destFile,
-    isCustom: true,
-    mode: 'full',
-    license: 'User Imported',
-  };
-
-  const manifestPath = getCustomManifestPath();
-  let existing: AdhanVoice[] = [];
-  if (fs.existsSync(manifestPath)) {
-    try {
-      existing = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AdhanVoice[];
-    } catch {
-      existing = [];
-    }
-  }
-  existing.push(voice);
-  fs.writeFileSync(manifestPath, JSON.stringify(existing, null, 2), 'utf8');
-  return voice;
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+  tray.setToolTip(`${UI_STRINGS.appName} — ${nextLabel}`);
 }
 
 function setupCsp(): void {
   const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
   const csp = isDev
-    ? "default-src 'self' http://localhost:5173 ws://localhost:5173; script-src 'self' 'unsafe-inline' http://localhost:5173; style-src 'self' 'unsafe-inline' http://localhost:5173; font-src 'self' data: http://localhost:5173; img-src 'self' data: http://localhost:5173; media-src 'self' adhan-media: blob: data:; connect-src 'self' http://localhost:5173 ws://localhost:5173;"
-    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' adhan-media: blob: data:; connect-src 'self';";
+    ? "default-src 'self' http://localhost:5173 ws://localhost:5173; script-src 'self' 'unsafe-inline' http://localhost:5173; style-src 'self' 'unsafe-inline' http://localhost:5173; font-src 'self' data: http://localhost:5173; img-src 'self' data: http://localhost:5173; media-src 'self' adhan-media: https: blob: data:; connect-src 'self' http://localhost:5173 ws://localhost:5173 https:;"
+    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' adhan-media: https: blob: data:; connect-src 'self' https:;";
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     callback({
@@ -434,12 +478,9 @@ function setupCsp(): void {
 function registerMediaProtocol(): void {
   protocol.handle('adhan-media', (request) => {
     const url = new URL(request.url);
-    const scope = url.hostname; // 'builtin' or 'custom'
-    const fileName = path.basename(decodeURIComponent(url.pathname));
-    const baseDir = scope === 'custom' ? getCustomAudioDir() : resolveResource('assets', 'adhan');
-    const resolved = path.join(baseDir, fileName);
-    if (!resolved.startsWith(baseDir) || !fs.existsSync(resolved)) {
-      return new Response('Not Found', { status: 404 });
+    const resolved = audioLibrary.resolveAudioFile(url.hostname, url.pathname);
+    if (!resolved) {
+      return new Response('Audio resource not found', { status: 404 });
     }
     return net.fetch(pathToFileURL(resolved).toString());
   });
@@ -448,7 +489,8 @@ function registerMediaProtocol(): void {
 function registerIpc(): void {
   ipcMain.handle('app:bootstrap', () => {
     const settings = settingsStore.getAll();
-    const activeCity = getActiveCity(settings);
+    const activeCity = cityService.getActiveCity(settings);
+    const activeTimezone = getActiveTimezone(settings, activeCity);
     const snap = scheduler.getSnapshot();
     return {
       settings,
@@ -456,21 +498,22 @@ function registerIpc(): void {
       tomorrow: snap.tomorrow,
       countdown: snap.countdown,
       monitors: listMonitors(),
-      voices: loadVoices(),
+      voices: audioLibrary.listVoices(),
       activeCity,
+      activeTimezone,
       notchState: currentNotchState,
       appVersion: app.getVersion(),
-      developerAr: DEVELOPER_NAME_AR,
-      developerLat: DEVELOPER_NAME_LAT,
+      developerName: DEVELOPER_NAME,
       githubUrl: GITHUB_URL,
       shouldShowWhatsNew: shouldShowWhatsNew(app.getVersion()),
+      scheduleCacheCount: scheduleCache.getCachedMonthCount(),
     };
   });
 
   ipcMain.handle('settings:update', (_e, patch: Partial<AppSettings>) => {
     const prev = settingsStore.getAll();
     const next = settingsStore.update(patch);
-    const activeCity = getActiveCity(next);
+    const activeCity = cityService.getActiveCity(next);
 
     scheduler.updateConfig(next, activeCity);
     applyAutoLaunch(next);
@@ -479,7 +522,9 @@ function registerIpc(): void {
       prev.notches.monitorId !== next.notches.monitorId ||
       prev.notches.floating.mode !== next.notches.floating.mode
     ) {
-      positionAdhanNotch(adhanNotchWindow!, next.notches.monitorId);
+      if (adhanNotchWindow && !adhanNotchWindow.isDestroyed()) {
+        positionAdhanNotch(adhanNotchWindow, next.notches.monitorId);
+      }
       if (floatingNotchWindow && !floatingNotchWindow.isDestroyed()) {
         const pos = computeFloatingWindowPosition(next);
         floatingNotchWindow.setBounds({
@@ -491,7 +536,7 @@ function registerIpc(): void {
       }
     }
 
-    syncFloatingVisibility();
+    void syncFloatingVisibility();
     updateTrayMenu(next);
     broadcastSettings(next);
     return next;
@@ -499,21 +544,21 @@ function registerIpc(): void {
 
   ipcMain.handle('settings:reset', () => {
     const next = settingsStore.reset();
-    const activeCity = getActiveCity(next);
+    const activeCity = cityService.getActiveCity(next);
     scheduler.updateConfig(next, activeCity);
     applyAutoLaunch(next);
-    syncFloatingVisibility();
+    void syncFloatingVisibility();
     updateTrayMenu(next);
     broadcastSettings(next);
     return next;
   });
 
-  ipcMain.handle('cities:search', (_e, query: string, limit = 60) => {
-    return searchCities(cityIndex, query, limit);
+  ipcMain.handle('cities:search', (_e, query: string, limit = 60, regionFilter = 'all') => {
+    return cityService.search(query, limit, regionFilter);
   });
 
   ipcMain.handle('cities:get', (_e, id: string) => {
-    return allCities.find((c) => c.id === id) ?? null;
+    return cityService.getById(id);
   });
 
   ipcMain.handle('cities:detect', async (): Promise<GeoLocationResult> => {
@@ -521,20 +566,22 @@ function registerIpc(): void {
       const res = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(5000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as {
-        success?: boolean;
         latitude?: number;
         longitude?: number;
         city?: string;
-        country_code?: string;
+        country?: string;
+        timezone?: { id?: string };
       };
       if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
-        const nearest = findNearestCity(allCities, data.latitude, data.longitude);
+        const nearest = cityService.findNearest(data.latitude, data.longitude);
         return {
           ok: true,
           city: nearest ?? DEFAULT_CITY,
           detectedLat: data.latitude,
           detectedLng: data.longitude,
           detectedLabel: data.city,
+          detectedCountry: data.country,
+          detectedTimezone: data.timezone?.id,
         };
       }
       throw new Error('Missing coordinates in geolocation response');
@@ -542,16 +589,23 @@ function registerIpc(): void {
       return {
         ok: false,
         city: DEFAULT_CITY,
-        error: 'Offline or geolocation unavailable — defaulted to Algiers',
+        error: 'Offline or geolocation service unavailable — retained fallback location (Algiers).',
       };
     }
   });
 
   ipcMain.handle('prayer:monthly', (_e, year: number, month: number) => {
     const settings = settingsStore.getAll();
-    const city = getActiveCity(settings);
+    const city = cityService.getActiveCity(settings);
     const coords = getActiveCoordinates(settings, city);
-    return computeMonthlyTimetable(year, month, coords, settings.calculation);
+    const timezone = getActiveTimezone(settings, city);
+    const cacheKey = scheduleCache.buildKey(year, month, coords, timezone, settings.calculation);
+    const cached = scheduleCache.getMonth(cacheKey);
+    if (cached) return cached;
+
+    const computed = computeMonthlyTimetable(year, month, coords, settings.calculation, timezone);
+    scheduleCache.setMonth(cacheKey, computed);
+    return computed;
   });
 
   ipcMain.handle('adhkar:list', () => allAdhkar);
@@ -559,76 +613,39 @@ function registerIpc(): void {
   ipcMain.handle('audio:import-dialog', async () => {
     if (!mainWindow) return null;
     const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select Adhan Audio File',
       properties: ['openFile'],
       filters: [{ name: 'Audio Files', extensions: ['mp3', 'ogg', 'wav', 'oga', 'm4a'] }],
     });
     if (res.canceled || res.filePaths.length === 0) return null;
-    const voice = importAudioFromLocalPath(res.filePaths[0]);
+    const voice = audioLibrary.importFromPath(res.filePaths[0]);
     if (voice) broadcastSettings(settingsStore.getAll());
     return voice;
   });
 
   ipcMain.handle('audio:import-path', (_e, filePath: string) => {
-    const voice = importAudioFromLocalPath(filePath);
+    const voice = audioLibrary.importFromPath(filePath);
     if (voice) broadcastSettings(settingsStore.getAll());
     return voice;
   });
 
   ipcMain.handle('audio:import-buffer', (_e, fileName: string, buffer: ArrayBuffer) => {
-    const ext = path.extname(fileName).toLowerCase();
-    if (!['.mp3', '.ogg', '.wav', '.oga', '.m4a'].includes(ext)) return null;
-    const customDir = getCustomAudioDir();
-    const safeBase = path.basename(fileName, ext).replace(/[^a-zA-Z0-9_\-\u0600-\u06FF ]/g, '_');
-    const id = `custom-${Date.now()}`;
-    const destFile = `${id}${ext}`;
-    fs.writeFileSync(path.join(customDir, destFile), Buffer.from(buffer));
-
-    const voice: AdhanVoice = {
-      id,
-      nameAr: safeBase,
-      nameFr: safeBase,
-      nameEn: safeBase,
-      muezzin: 'Custom Import',
-      file: destFile,
-      isCustom: true,
-      mode: 'full',
-      license: 'User Imported',
-    };
-    const manifestPath = getCustomManifestPath();
-    let existing: AdhanVoice[] = [];
-    if (fs.existsSync(manifestPath)) {
-      try {
-        existing = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AdhanVoice[];
-      } catch {
-        existing = [];
-      }
-    }
-    existing.push(voice);
-    fs.writeFileSync(manifestPath, JSON.stringify(existing, null, 2), 'utf8');
-    broadcastSettings(settingsStore.getAll());
+    const voice = audioLibrary.importFromBuffer(fileName, buffer);
+    if (voice) broadcastSettings(settingsStore.getAll());
     return voice;
   });
 
   ipcMain.handle('audio:delete-custom', (_e, voiceId: string) => {
-    const manifestPath = getCustomManifestPath();
-    if (!fs.existsSync(manifestPath)) return loadVoices();
-    const existing = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as AdhanVoice[];
-    const target = existing.find((v) => v.id === voiceId);
-    if (target) {
-      const p = path.join(getCustomAudioDir(), path.basename(target.file));
-      if (fs.existsSync(p)) fs.unlinkSync(p);
-    }
-    const filtered = existing.filter((v) => v.id !== voiceId);
-    fs.writeFileSync(manifestPath, JSON.stringify(filtered, null, 2), 'utf8');
+    const updated = audioLibrary.deleteCustomVoice(voiceId);
     broadcastSettings(settingsStore.getAll());
-    return loadVoices();
+    return updated;
   });
 
   ipcMain.handle('dev:preview-adhan', (_e, prayer?: ObligatoryPrayerName) => {
     const snap = scheduler.getSnapshot();
     const chosen: ObligatoryPrayerName =
       prayer ?? (snap.countdown.nextPrayer === 'sunrise' ? 'dhuhr' : snap.countdown.nextPrayer);
-    showAdhanForPrayer(chosen, snap.today.hijri.isFriday, snap.today.times[chosen]);
+    showAdhanForPrayer(chosen, snap.today.hijri.isFriday, snap.today.times[chosen], 'full');
   });
 
   ipcMain.handle('dev:simulate-adhan', (_e, seconds: number, prayer?: ObligatoryPrayerName) => {
@@ -661,6 +678,15 @@ function registerIpc(): void {
     }
   });
 
+  ipcMain.handle('notch:snooze-adhan', (_e, minutes = 5) => {
+    if (currentNotchState.kind === 'adhan' || currentNotchState.kind === 'pre_adhan') {
+      const prayer = currentNotchState.prayer;
+      const snap = scheduler.getSnapshot();
+      scheduler.scheduleSnooze(prayer, minutes, snap.today.times[prayer]);
+      setAdhanNotchState({ kind: 'hidden' });
+    }
+  });
+
   ipcMain.handle('notch:dismiss', () => {
     setAdhanNotchState({ kind: 'hidden' });
   });
@@ -685,12 +711,7 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('window:open-main', (_e, tab?: string) => {
-    if (!mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.show();
-    mainWindow.focus();
-    if (tab) {
-      mainWindow.webContents.send('main:navigate', tab);
-    }
+    openAndNavigate(tab);
   });
 
   ipcMain.handle('floating:move', (_e, dx: number, dy: number, commitSnap: boolean) => {
@@ -736,10 +757,9 @@ function registerIpc(): void {
   ipcMain.handle('floating:context-menu', () => {
     if (!floatingNotchWindow || floatingNotchWindow.isDestroyed()) return;
     const settings = settingsStore.getAll();
-    const t = UI_STRINGS[settings.general.language];
     const menu = Menu.buildFromTemplate([
       {
-        label: t.ctxLock,
+        label: UI_STRINGS.ctxLock,
         type: 'checkbox',
         checked: settings.notches.floating.clickThroughLock,
         click: () => {
@@ -756,7 +776,7 @@ function registerIpc(): void {
         },
       },
       {
-        label: t.ctxHide1h,
+        label: UI_STRINGS.ctxHide1h,
         click: () => {
           const next = settingsStore.update({
             notches: {
@@ -767,20 +787,18 @@ function registerIpc(): void {
               },
             },
           });
-          syncFloatingVisibility();
+          void syncFloatingVisibility();
           broadcastSettings(next);
         },
       },
       { type: 'separator' },
       {
-        label: t.ctxSettings,
-        click: () => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.show();
-            mainWindow.focus();
-            mainWindow.webContents.send('main:navigate', 'settings:notches');
-          }
-        },
+        label: UI_STRINGS.ctxOpenQuran,
+        click: () => openAndNavigate('quran'),
+      },
+      {
+        label: UI_STRINGS.ctxSettings,
+        click: () => openAndNavigate('settings:notches'),
       },
     ]);
     menu.popup({ window: floatingNotchWindow });
@@ -788,21 +806,32 @@ function registerIpc(): void {
 }
 
 async function bootstrap(): Promise<void> {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('dz.adhan.desktop');
+  }
+
   setupCsp();
   registerMediaProtocol();
 
   settingsStore = new SettingsStore();
   fullscreenDetector = new FullscreenDetector();
+  cityService = new CityDirectoryService();
+  audioLibrary = new AudioLibraryService(
+    resolveResource('assets', 'adhan'),
+    path.join(app.getPath('userData'), 'custom-adhan'),
+  );
+  scheduleCache = new ScheduleCacheService(app.getPath('userData'));
 
-  const citiesPath = resolveResource('data', 'cities.json');
-  allCities = JSON.parse(fs.readFileSync(citiesPath, 'utf8')) as City[];
-  cityIndex = buildCityIndex(allCities);
+  cityService.load(
+    resolveResource('data', 'cities.json'),
+    resolveResource('data', 'global-cities.json'),
+  );
 
   const adhkarPath = resolveResource('data', 'adhkar.json');
   allAdhkar = JSON.parse(fs.readFileSync(adhkarPath, 'utf8')) as AdhkarItem[];
 
   const settings = settingsStore.getAll();
-  const activeCity = getActiveCity(settings);
+  const activeCity = cityService.getActiveCity(settings);
 
   scheduler = new PrayerScheduler(settings, activeCity, allAdhkar, {
     onTick: (state) => {
@@ -823,16 +852,33 @@ async function bootstrap(): Promise<void> {
     },
     onPreAdhan: (prayer, minutesRemaining, prayerTimeIso) => {
       const current = settingsStore.getAll();
+      if (current.general.quietMode) return;
+      const c = cityService.getActiveCity(current);
+      const tz = getActiveTimezone(current, c);
+      const cityLabel = cityService.getCityDisplayName(current, c);
+      const timeFormatted = formatTimeInZone(
+        prayerTimeIso,
+        tz,
+        current.general.digitStyle,
+        current.general.timeFormat,
+      );
+
+      if (current.adhan.systemToastOnPrayer) {
+        showNativeDesktopToast(
+          `${PRAYER_LABELS[prayer]} in ${minutesRemaining} minutes`,
+          `${cityLabel} · Scheduled at ${timeFormatted}`,
+        );
+      }
+
       if (!current.notches.adhanNotchEnabled) return;
       void (async () => {
         if (await shouldHideForFullscreen(current)) return;
-        const c = getActiveCity(current);
         setAdhanNotchState({
           kind: 'pre_adhan',
           prayer,
           minutesRemaining,
-          cityLabel: getCityLabel(current, c),
-          timeFormatted: formatTimeAlgiers(prayerTimeIso, current.general.digitStyle),
+          cityLabel,
+          timeFormatted,
         });
         notchDismissTimeout = setTimeout(() => {
           if (currentNotchState.kind === 'pre_adhan') {
@@ -841,14 +887,27 @@ async function bootstrap(): Promise<void> {
         }, 12_000);
       })();
     },
-    onAdhan: (prayer, isFriday, prayerTimeIso) => {
-      showAdhanForPrayer(prayer, isFriday, prayerTimeIso);
+    onAdhan: (prayer, isFriday, prayerTimeIso, mode) => {
+      showAdhanForPrayer(prayer, isFriday, prayerTimeIso, mode);
     },
     onAdhkarReminder: (item) => {
       showAdhkarNotch(item);
     },
-    onRecompute: () => {
-      updateTrayMenu(settingsStore.getAll());
+    onRecompute: (today) => {
+      const current = settingsStore.getAll();
+      const c = cityService.getActiveCity(current);
+      const coords = getActiveCoordinates(current, c);
+      const tz = getActiveTimezone(current, c);
+      const [yStr, mStr] = today.dateKey.split('-');
+      const year = Number(yStr);
+      const month = Number(mStr);
+      if (Number.isFinite(year) && Number.isFinite(month)) {
+        const key = scheduleCache.buildKey(year, month, coords, tz, current.calculation);
+        if (!scheduleCache.getMonth(key)) {
+          scheduleCache.setMonth(key, computeMonthlyTimetable(year, month, coords, current.calculation, tz));
+        }
+      }
+      updateTrayMenu(current);
     },
   });
 
@@ -886,29 +945,22 @@ async function bootstrap(): Promise<void> {
   ]);
 
   tray = new Tray(trayPath);
-  tray.on('double-click', () => {
-    mainWindow?.show();
-    mainWindow?.focus();
-  });
+  tray.on('double-click', () => openAndNavigate());
 
   scheduler.start();
   updateTrayMenu(settings);
   applyAutoLaunch(settings);
   void syncFloatingVisibility();
 
-  // Setup auto-updater after windows are ready
   setupUpdater({ autoUpdateEnabled: settings.general.autoUpdateEnabled ?? true });
   setMainWindowRef(mainWindow);
-  // Push initial updater state once the renderer is ready
   mainWindow.webContents.once('did-finish-load', () => {
     pushUpdaterState();
-    // "What's new" card: notify renderer
     if (shouldShowWhatsNew(app.getVersion())) {
       mainWindow?.webContents.send('updater:whats-new', app.getVersion());
     }
   });
 
-  // Periodic fullscreen check only when floating notch is enabled
   fullscreenPollTimer = setInterval(() => {
     const cur = settingsStore.getAll();
     if (cur.notches.floating.enabled && !floatingExpanded) {
@@ -938,18 +990,11 @@ async function bootstrap(): Promise<void> {
   });
 }
 
-// Single-instance lock
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-    }
-  });
+  app.on('second-instance', () => openAndNavigate());
 
   app.whenReady().then(() => {
     void bootstrap();

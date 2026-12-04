@@ -2,11 +2,11 @@ import { BrowserWindow, screen } from 'electron';
 import path from 'node:path';
 import type { AppSettings, MonitorInfo } from '../src/shared/types';
 
-export const ADHAN_NOTCH_WIDTH = 540;
-export const ADHAN_NOTCH_HEIGHT = 310;
+export const ADHAN_NOTCH_WIDTH = 560;
+export const ADHAN_NOTCH_HEIGHT = 320;
 
 export const FLOATING_NOTCH_WIDTH = 400;
-export const FLOATING_NOTCH_HEIGHT = 340;
+export const FLOATING_NOTCH_HEIGHT = 360;
 
 export function getTargetDisplay(monitorId: number | null): Electron.Display {
   const displays = screen.getAllDisplays();
@@ -34,7 +34,6 @@ export function getWindowUrl(entryHtml: string): { isDev: boolean; target: strin
   if (devUrl) {
     return { isDev: true, target: `${devUrl.replace(/\/$/, '')}/${entryHtml}` };
   }
-  // dist-electron/electron/windows.js -> ../../dist/<entryHtml>
   return {
     isDev: false,
     target: path.resolve(__dirname, '..', '..', 'dist', entryHtml),
@@ -52,14 +51,14 @@ export async function loadWindowEntry(win: BrowserWindow, entryHtml: string): Pr
 
 export function createMainWindow(preloadPath: string, iconPath: string, showOnReady: boolean): BrowserWindow {
   const win = new BrowserWindow({
-    width: 1140,
-    height: 760,
-    minWidth: 920,
-    minHeight: 640,
+    width: 1180,
+    height: 780,
+    minWidth: 940,
+    minHeight: 650,
     show: false,
     icon: iconPath,
     autoHideMenuBar: true,
-    backgroundColor: '#09110e',
+    backgroundColor: '#050505',
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
@@ -167,7 +166,6 @@ export function computeFloatingWindowPosition(settings: AppSettings): { x: numbe
     return { x: defaultX, y: display.workArea.y + 12 };
   }
 
-  // Clamp inside current display workArea
   const minX = display.workArea.x - 60;
   const maxX = display.workArea.x + display.workArea.width - FLOATING_NOTCH_WIDTH + 60;
   const minY = display.workArea.y;
@@ -187,7 +185,6 @@ export function snapFloatingPosition(
   const wa = display.workArea;
   const snapThreshold = 20;
 
-  // Visible pill is centered horizontally at top of the 400x340 transparent window
   const pillHalfOffset = Math.round((FLOATING_NOTCH_WIDTH - 230) / 2);
   const minX = wa.x - pillHalfOffset;
   const maxX = wa.x + wa.width - FLOATING_NOTCH_WIDTH + pillHalfOffset;
@@ -202,7 +199,6 @@ export function snapFloatingPosition(
   if (Math.abs(ny - minY) <= snapThreshold) ny = minY;
   if (Math.abs(ny - maxY) <= snapThreshold) ny = maxY;
 
-  // Snap to horizontal center if near center
   const centerX = display.bounds.x + Math.round((display.bounds.width - FLOATING_NOTCH_WIDTH) / 2);
   if (Math.abs(nx - centerX) <= snapThreshold) nx = centerX;
 

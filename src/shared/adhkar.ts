@@ -1,4 +1,11 @@
-import type { AdhkarCategory, AdhkarItem, AppSettings, ComputedPrayerTimes, ObligatoryPrayerName } from './types';
+import { resolveSafeTimezone } from './prayer';
+import type {
+  AdhkarCategory,
+  AdhkarItem,
+  AppSettings,
+  ComputedPrayerTimes,
+  ObligatoryPrayerName,
+} from './types';
 
 function parseHHMM(hhmm: string): number {
   const [h, m] = hhmm.split(':').map((n) => Number(n));
@@ -6,31 +13,44 @@ function parseHHMM(hhmm: string): number {
   return h * 60 + m;
 }
 
-export function getMinutesInAlgiers(date: Date): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Africa/Algiers',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date);
+const hmFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+export function getMinutesInTimezone(date: Date, timezone = 'Africa/Algiers'): number {
+  const safeTz = resolveSafeTimezone(timezone);
+  let fmt = hmFormatterCache.get(safeTz);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: safeTz,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    hmFormatterCache.set(safeTz, fmt);
+  }
+  const parts = fmt.formatToParts(date);
   const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
   const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? '0');
   return (hour % 24) * 60 + minute;
+}
+
+export function getMinutesInAlgiers(date: Date): number {
+  return getMinutesInTimezone(date, 'Africa/Algiers');
 }
 
 export function isWithinQuietHours(
   now: Date,
   settings: AppSettings['adhkar'],
   todayPrayers: ComputedPrayerTimes,
+  timezone?: string,
 ): boolean {
+  const tz = timezone ?? todayPrayers.timezone ?? 'Africa/Algiers';
   if (settings.quietHoursEnabled) {
-    const nowMin = getMinutesInAlgiers(now);
+    const nowMin = getMinutesInTimezone(now, tz);
     const startMin = parseHHMM(settings.quietStart);
     const endMin = parseHHMM(settings.quietEnd);
     if (startMin <= endMin) {
       if (nowMin >= startMin && nowMin < endMin) return true;
     } else {
-      // Overnight window e.g. 23:00 -> 04:30
       if (nowMin >= startMin || nowMin < endMin) return true;
     }
   }

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PRAYER_LABELS, UI_STRINGS } from '../../shared/i18n';
-import { formatDuration, formatTimeAlgiers } from '../../shared/prayer';
+import { formatDuration, formatTimeInZone } from '../../shared/prayer';
 import type { AppSettings, ComputedPrayerTimes, CountdownState, PrayerName } from '../../shared/types';
 
 const PRAYER_ORDER: PrayerName[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 export const FloatingNotchApp: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [activeTimezone, setActiveTimezone] = useState<string>('Africa/Algiers');
   const [today, setToday] = useState<ComputedPrayerTimes | null>(null);
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -19,8 +20,12 @@ export const FloatingNotchApp: React.FC = () => {
   });
 
   useEffect(() => {
+    document.documentElement.dir = 'ltr';
+    document.documentElement.lang = 'en';
+
     window.adhanApi.getBootstrap().then((boot) => {
       setSettings(boot.settings);
+      setActiveTimezone(boot.activeTimezone);
       setToday(boot.today);
       setCountdown(boot.countdown);
     });
@@ -29,8 +34,9 @@ export const FloatingNotchApp: React.FC = () => {
       setToday(tick.today);
       setCountdown(tick.countdown);
     });
-    const unsubSettings = window.adhanApi.onSettingsChanged(({ settings: s }) => {
+    const unsubSettings = window.adhanApi.onSettingsChanged(({ settings: s, activeTimezone: tz }) => {
       setSettings(s);
+      setActiveTimezone(tz);
     });
 
     return () => {
@@ -46,10 +52,8 @@ export const FloatingNotchApp: React.FC = () => {
   const f = settings.notches.floating;
   if (!f.enabled) return null;
 
-  const lang = settings.general.language;
   const digits = settings.general.digitStyle;
-  const t = UI_STRINGS[lang];
-  const isRtl = lang === 'ar';
+  const timeFmt = settings.general.timeFormat;
 
   const resolvedTheme =
     f.theme === 'auto'
@@ -128,16 +132,12 @@ export const FloatingNotchApp: React.FC = () => {
     }
   };
 
-  const nextLabel = PRAYER_LABELS[countdown.nextPrayer][lang];
+  const nextLabel = PRAYER_LABELS[countdown.nextPrayer];
   const remainingText = formatDuration(countdown.remainingMs, f.showSeconds, digits);
-
-  const ringColor = countdown.isAmber ? '#f59e0b' : '#10b981';
+  const ringStroke = isLight ? '#09090b' : '#ffffff';
 
   return (
-    <div
-      dir={isRtl ? 'rtl' : 'ltr'}
-      className="w-screen h-screen flex flex-col items-center justify-start pt-0.5 bg-transparent"
-    >
+    <div className="w-screen h-screen flex flex-col items-center justify-start pt-0.5 bg-transparent">
       <div
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
@@ -150,14 +150,18 @@ export const FloatingNotchApp: React.FC = () => {
           f.mode === 'attached' ? 'rounded-t-none rounded-b-[20px]' : ''
         } ${
           isLight
-            ? 'bg-white/95 text-slate-900 border-emerald-700/25 shadow-[0_12px_30px_rgba(0,0,0,0.22)]'
-            : 'bg-[#070d0b]/95 text-white border-emerald-500/35 shadow-[0_12px_32px_rgba(0,0,0,0.65)]'
-        } ${countdown.isPulse ? 'animate-pulse-amber border-amber-400/60' : countdown.isAmber ? 'border-amber-400/50' : ''} ${
-          expanded ? 'w-[300px] p-3.5' : 'w-auto'
+            ? 'bg-white/95 text-zinc-900 border-black/20 shadow-[0_14px_34px_rgba(0,0,0,0.2)]'
+            : 'bg-[#050507]/95 text-white border-white/22 shadow-[0_14px_36px_rgba(0,0,0,0.75)]'
+        } ${countdown.isPulse ? 'animate-pulse-mono border-white/50' : countdown.isAmber ? 'border-white/35' : ''} ${
+          expanded ? 'w-[304px] p-3.5' : 'w-auto'
         }`}
       >
         {/* Compact Pill Row */}
-        <div className={`flex items-center justify-between gap-2.5 ${expanded ? 'pb-2.5 border-b border-current/10' : sizeStyles.pill}`}>
+        <div
+          className={`flex items-center justify-between gap-2.5 ${
+            expanded ? 'pb-2.5 border-b border-current/12' : sizeStyles.pill
+          }`}
+        >
           <div className="flex items-center gap-2">
             <svg width={sizeStyles.ring} height={sizeStyles.ring} viewBox="0 0 24 24" className="-rotate-90 shrink-0">
               <circle
@@ -165,7 +169,7 @@ export const FloatingNotchApp: React.FC = () => {
                 cy="12"
                 r="9"
                 fill="none"
-                stroke={isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)'}
+                stroke={isLight ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.16)'}
                 strokeWidth="2.5"
               />
               <circle
@@ -173,34 +177,30 @@ export const FloatingNotchApp: React.FC = () => {
                 cy="12"
                 r="9"
                 fill="none"
-                stroke={ringColor}
+                stroke={ringStroke}
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={strokeDashoffset}
               />
             </svg>
-            <span className={`font-semibold ${countdown.isAmber ? 'text-amber-400' : isLight ? 'text-emerald-800' : 'text-emerald-300'}`}>
-              {nextLabel}
-            </span>
+            <span className="font-semibold tracking-tight">{nextLabel}</span>
           </div>
 
-          <span className={`font-mono font-bold tabular-nums ${sizeStyles.time} ${countdown.isAmber ? 'text-amber-400' : ''}`}>
-            {remainingText}
-          </span>
+          <span className={`font-mono font-bold tabular-nums ${sizeStyles.time}`}>{remainingText}</span>
         </div>
 
-        {/* Thin progress bar under compact pill */}
+        {/* Hairline Progress Bar */}
         {!expanded && (
-          <div className="h-[2px] w-full bg-white/10">
+          <div className={`h-[2px] w-full ${isLight ? 'bg-black/10' : 'bg-white/10'}`}>
             <div
-              className={`h-full transition-all duration-500 ${countdown.isAmber ? 'bg-amber-400' : 'bg-emerald-400'}`}
+              className={`h-full transition-all duration-500 ${isLight ? 'bg-black' : 'bg-white'}`}
               style={{ width: `${Math.round(countdown.progress * 100)}%` }}
             />
           </div>
         )}
 
-        {/* Hover Expanded Prayer List */}
+        {/* Hover-Expanded Daily Schedule */}
         {expanded && (
           <div className="mt-2.5 flex flex-col gap-1">
             {PRAYER_ORDER.map((p) => {
@@ -211,24 +211,30 @@ export const FloatingNotchApp: React.FC = () => {
                   className={`flex items-center justify-between px-2.5 py-1 rounded-lg text-xs ${
                     isNext
                       ? isLight
-                        ? 'bg-emerald-600/15 text-emerald-900 font-bold'
-                        : 'bg-emerald-500/20 text-emerald-200 font-bold'
+                        ? 'bg-black text-white font-bold'
+                        : 'bg-white text-black font-bold'
                       : isLight
-                        ? 'text-slate-600'
+                        ? 'text-zinc-600'
                         : 'text-zinc-300'
                   }`}
                 >
-                  <span>{PRAYER_LABELS[p][lang]}</span>
-                  <span className="font-mono tabular-nums">{formatTimeAlgiers(today.times[p], digits)}</span>
+                  <span>{PRAYER_LABELS[p]}</span>
+                  <span className="font-mono tabular-nums">
+                    {formatTimeInZone(today.times[p], activeTimezone, digits, timeFmt)}
+                  </span>
                 </div>
               );
             })}
             {countdown.ramadan?.isRamadan && (
-              <div className="mt-1 pt-1.5 border-t border-current/10 flex items-center justify-between text-[11px] text-amber-400 font-semibold px-1">
+              <div className="mt-1 pt-1.5 border-t border-current/12 flex items-center justify-between text-[11px] font-semibold px-1 opacity-85">
                 <span>
-                  {countdown.ramadan.nextEvent === 'iftar' ? t.ramadanIftarIn : t.ramadanImsakIn}
+                  {countdown.ramadan.nextEvent === 'iftar'
+                    ? UI_STRINGS.ramadanIftarIn
+                    : UI_STRINGS.ramadanImsakIn}
                 </span>
-                <span className="font-mono">{formatDuration(countdown.ramadan.remainingMs, f.showSeconds, digits)}</span>
+                <span className="font-mono tabular-nums">
+                  {formatDuration(countdown.ramadan.remainingMs, f.showSeconds, digits)}
+                </span>
               </div>
             )}
           </div>
