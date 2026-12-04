@@ -43,7 +43,8 @@ export const ADHKAR_CATEGORY_LABELS: Record<AdhkarCategory, string> = {
 };
 
 export const UI_STRINGS = {
-  appName: 'Adhan DZ',
+  appName: 'Yusr',
+  appNameAr: 'يُسْر',
   appSubtitle: 'Global & Algerian Prayer Companion',
   navDashboard: 'Dashboard',
   navQuran: 'Holy Quran',
@@ -184,14 +185,14 @@ export const UI_STRINGS = {
   source: 'Reference',
   saved: 'Saved',
 
-  trayShow: 'Open Adhan DZ',
+  trayShow: 'Open Yusr',
   trayCompactNotch: 'Toggle Compact Notch',
   trayQuran: 'Holy Quran Player',
   trayQuietMode: 'Quiet Mode',
   trayStopAdhan: 'Stop Active Adhan',
   traySettings: 'Settings',
   trayAbout: 'About',
-  trayQuit: 'Quit Adhan DZ',
+  trayQuit: 'Quit Yusr',
 
   ctxLock: 'Lock / Unlock Position',
   ctxHide1h: 'Hide for 1 Hour',
@@ -214,6 +215,6 @@ export const UI_STRINGS = {
   updateLater: 'Later',
   updateError: 'Update Check Failed',
   updateUpToDate: 'You are on the latest version',
-  whatsNewTitle: 'What’s New in Adhan DZ',
+  whatsNewTitle: 'What’s New in Yusr',
   whatsNewDismiss: 'Continue',
 } as const;

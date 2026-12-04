@@ -1,4 +1,4 @@
-# Adhan DZ
+# Yusr (يُسْر)
 
 An open-source, monochrome Windows desktop prayer companion built with Electron, TypeScript, React, and Vite. Provides accurate offline prayer schedules for major **global cities** and all **58 Algerian wilayas** (8,167 communes), a sleek **Floating Countdown Notch**, **Adhan Alert Notch**, **Adhkar Reminders**, and a built-in **Holy Quran Audio Player**.
 

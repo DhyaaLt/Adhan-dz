@@ -1,10 +1,11 @@
 /**
- * Adhan DZ — Application Constants
+ * Yusr (يُسْر) — Application Constants
  *
  * Single source of truth for identity, repository coordinates, and static metadata.
  */
 
-export const APP_NAME = 'Adhan DZ';
+export const APP_NAME = 'Yusr';
+export const APP_NAME_AR = 'يُسْر';
 export const APP_TAGLINE = 'Monochrome Prayer Times, Adhan Alerts & Holy Quran Companion';
 
 /** GitHub repository owner — update before publishing releases. */

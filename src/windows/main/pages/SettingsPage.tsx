@@ -1315,7 +1315,12 @@ export const SettingsPage: React.FC<Props> = ({
             <div className="flex items-center gap-4 py-2">
               <BrandMark size={56} inverted={!isDark} />
               <div>
-                <div className="font-editorial font-bold text-xl">{UI_STRINGS.appName}</div>
+                <div className="flex items-center gap-2">
+                  <span className="font-editorial font-bold text-xl">{UI_STRINGS.appName}</span>
+                  <span dir="rtl" lang="ar" className="font-arabic text-base font-semibold opacity-70">
+                    {UI_STRINGS.appNameAr}
+                  </span>
+                </div>
                 <div className="text-xs font-mono opacity-60">v{appVersion}</div>
                 <div className="text-xs opacity-70 mt-1 max-w-xl leading-relaxed">
                   {UI_STRINGS.aboutDescription}

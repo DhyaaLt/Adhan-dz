@@ -1,5 +1,5 @@
 appId: dz.adhan.desktop
-productName: Adhan DZ
+productName: Yusr
 copyright: "© 2026 ضياء لطرش (Diaa Latrach)"
 # ── Publisher shown in Windows installer / auto-update ──────────────────────
 # Change GITHUB_OWNER below (and in src/shared/constants.ts) before publishing.
@@ -38,9 +38,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Adhan DZ
+  shortcutName: Yusr
 portable:
-  artifactName: Adhan-DZ-${version}-Portable-x64.exe
+  artifactName: Yusr-${version}-Portable-x64.exe
 mac:
   icon: assets/icons/icon.png
   category: public.app-category.lifestyle

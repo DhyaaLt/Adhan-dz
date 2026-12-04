@@ -27,7 +27,7 @@
     "nameAr": "نغمة فجر هادئة (مدمجة)",
     "nameFr": "Carillon doux de l’aube (intégré)",
     "nameEn": "Gentle Dawn Chime (Built-in)",
-    "muezzin": "Adhan DZ Built-in",
+    "muezzin": "Yusr Built-in",
     "file": "fajr-dawn-chime.wav",
     "isFajrRecommended": true,
     "mode": "takbeer",
@@ -38,7 +38,7 @@
     "nameAr": "نغمة تنبيه ثلاثية هادئة",
     "nameFr": "Carillon doux (3 notes)",
     "nameEn": "Gentle 3-Note Chime",
-    "muezzin": "Adhan DZ Built-in",
+    "muezzin": "Yusr Built-in",
     "file": "takbeer-chime.wav",
     "mode": "takbeer",
     "license": "CC0 / Built-in Synthesizer"
@@ -48,7 +48,7 @@
     "nameAr": "نغمة هادئة جداً",
     "nameFr": "Bip doux",
     "nameEn": "Soft Harmonic Beep",
-    "muezzin": "Adhan DZ Built-in",
+    "muezzin": "Yusr Built-in",
     "file": "soft-beep.wav",
     "mode": "beep",
     "license": "CC0 / Built-in Synthesizer"

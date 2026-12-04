@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PRAYER_LABELS, UI_STRINGS } from '../../shared/i18n';
 import { formatDuration, formatTimeInZone } from '../../shared/prayer';
+import { BrandMark } from '../main/components/BrandMark';
 import type { AppSettings, ComputedPrayerTimes, CountdownState, PrayerName } from '../../shared/types';
 
 const PRAYER_ORDER: PrayerName[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -203,6 +204,16 @@ export const FloatingNotchApp: React.FC = () => {
         {/* Hover-Expanded Daily Schedule */}
         {expanded && (
           <div className="mt-2.5 flex flex-col gap-1">
+            <div className="flex items-center justify-between px-1 pb-1.5 mb-0.5 border-b border-current/10">
+              <div className="flex items-center gap-1.5">
+                <BrandMark size={18} inverted={isLight} />
+                <span className="text-[11px] font-bold tracking-tight">{UI_STRINGS.appName}</span>
+                <span dir="rtl" lang="ar" className="font-arabic text-[11px] opacity-60 leading-none">
+                  {UI_STRINGS.appNameAr}
+                </span>
+              </div>
+              <span className="text-[10px] font-mono opacity-50">{activeTimezone}</span>
+            </div>
             {PRAYER_ORDER.map((p) => {
               const isNext = p === countdown.nextPrayer;
               return (

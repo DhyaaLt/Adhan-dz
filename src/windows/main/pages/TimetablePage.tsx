@@ -60,7 +60,7 @@ export const TimetablePage: React.FC<Props> = ({ settings, activeCity, activeTim
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `adhan-dz-${cityName.toLowerCase().replace(/\s+/g, '-')}-${year}-${String(month).padStart(2, '0')}.csv`;
+    a.download = `yusr-${cityName.toLowerCase().replace(/\s+/g, '-')}-${year}-${String(month).padStart(2, '0')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

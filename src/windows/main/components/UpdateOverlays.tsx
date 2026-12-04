@@ -109,7 +109,7 @@ export const WhatsNewCard: React.FC<{
         <div className="font-editorial text-xl font-bold mb-1">{UI_STRINGS.whatsNewTitle}</div>
         <div className="text-xs font-mono opacity-55 mb-4">Version {version}</div>
         <p className="text-sm opacity-80 leading-relaxed mb-5">
-          Adhan DZ has been updated to v{version} with the unified English monochrome experience,
+          Yusr has been updated to v{version} with the unified English monochrome experience,
           global city & timezone support, per-prayer alert modes, and the Holy Quran Audio Player.
         </p>
         <button

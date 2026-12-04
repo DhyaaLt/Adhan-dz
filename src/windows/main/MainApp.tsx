@@ -165,7 +165,7 @@ export const MainApp: React.FC = () => {
       <div className="min-h-screen bg-[#050505] text-zinc-200 flex flex-col items-center justify-center gap-3">
         <BrandMark size={44} />
         <div className="text-xs uppercase tracking-[0.2em] text-zinc-400">
-          Initializing Adhan DZ...
+          Initializing Yusr...
         </div>
       </div>
     );
@@ -199,8 +199,17 @@ export const MainApp: React.FC = () => {
           <div className="flex items-center gap-3 shrink-0">
             <BrandMark size={36} inverted={!isDark} />
             <div>
-              <div className="font-editorial font-bold text-base leading-tight tracking-tight">
-                {UI_STRINGS.appName}
+              <div className="flex items-center gap-1.5">
+                <span className="font-editorial font-bold text-base leading-tight tracking-tight">
+                  {UI_STRINGS.appName}
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className="font-arabic text-xs font-semibold opacity-65 leading-none"
+                >
+                  {UI_STRINGS.appNameAr}
+                </span>
               </div>
               <div className="text-[11px] opacity-55 hidden xl:block">{UI_STRINGS.appSubtitle}</div>
             </div>

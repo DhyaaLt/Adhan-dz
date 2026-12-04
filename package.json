@@ -1,7 +1,7 @@
 {
   "name": "adhan-dz",
   "version": "2.0.0",
-  "description": "Adhan DZ - Monochrome desktop prayer times for global cities & 58 Algerian wilayas, Dynamic-Island Adhan notch, Adhkar reminders & Holy Quran audio player",
+  "description": "Yusr (يُسْر) - Monochrome desktop prayer times for global cities & 58 Algerian wilayas, Dynamic-Island Adhan notch, Adhkar reminders & Holy Quran audio player",
   "main": "dist-electron/electron/main.js",
   "author": {
     "name": "Diaa Latrach",

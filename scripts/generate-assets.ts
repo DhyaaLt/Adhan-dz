@@ -160,7 +160,7 @@ async function fetchWikimediaCc0Audio(fileTitle: string, destPath: string): Prom
   if (fs.existsSync(destPath) && fs.statSync(destPath).size > 10_000) return true;
   try {
     const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(fileTitle)}&prop=imageinfo&iiprop=url|extmetadata&format=json`;
-    const metaRes = await fetch(apiUrl, { headers: { 'User-Agent': 'AdhanDZ/1.0 (https://github.com/adhan-dz)' } });
+    const metaRes = await fetch(apiUrl, { headers: { 'User-Agent': 'Yusr/2.0 (https://github.com/diaa-latrach/adhan-dz)' } });
     if (!metaRes.ok) return false;
     const json = (await metaRes.json()) as {
       query?: { pages?: Record<string, { imageinfo?: Array<{ url?: string; extmetadata?: Record<string, { value?: string }> }> }> };
@@ -174,7 +174,7 @@ async function fetchWikimediaCc0Audio(fileTitle: string, destPath: string): Prom
     }
     if (!info?.url) return false;
     console.log(`Downloading ${fileTitle} (${license})...`);
-    const audioRes = await fetch(info.url, { headers: { 'User-Agent': 'AdhanDZ/1.0' } });
+    const audioRes = await fetch(info.url, { headers: { 'User-Agent': 'Yusr/2.0' } });
     if (!audioRes.ok) return false;
     const buf = Buffer.from(await audioRes.arrayBuffer());
     fs.writeFileSync(destPath, buf);
@@ -189,18 +189,28 @@ async function main() {
   fs.mkdirSync(ICONS_DIR, { recursive: true });
   fs.mkdirSync(ADHAN_DIR, { recursive: true });
 
-  // 1. Generate Icons (256x256 PNG, 32x32 tray PNG, and multi-size ICO)
-  const png256 = encodeRgbaPng(256, 256, renderAppIconRgba(256));
-  const png48 = encodeRgbaPng(48, 48, renderAppIconRgba(48));
-  const png32 = encodeRgbaPng(32, 32, renderAppIconRgba(32));
-  const png16 = encodeRgbaPng(16, 16, renderAppIconRgba(16));
+  // 1. Generate Icons (preserve custom Yusr calligraphy icons if present)
+  const hasCustomYusrIcons =
+    fs.existsSync(path.join(ICONS_DIR, 'yusr.png')) &&
+    fs.existsSync(path.join(ICONS_DIR, 'icon.png')) &&
+    fs.existsSync(path.join(ICONS_DIR, 'tray.png')) &&
+    fs.existsSync(path.join(ICONS_DIR, 'icon.ico'));
 
-  fs.writeFileSync(path.join(ICONS_DIR, 'icon.png'), png256);
-  fs.writeFileSync(path.join(ICONS_DIR, 'tray.png'), png32);
+  if (!hasCustomYusrIcons) {
+    const png256 = encodeRgbaPng(256, 256, renderAppIconRgba(256));
+    const png48 = encodeRgbaPng(48, 48, renderAppIconRgba(48));
+    const png32 = encodeRgbaPng(32, 32, renderAppIconRgba(32));
+    const png16 = encodeRgbaPng(16, 16, renderAppIconRgba(16));
 
-  const icoBuf = await pngToIco([png256, png48, png32, png16]);
-  fs.writeFileSync(path.join(ICONS_DIR, 'icon.ico'), icoBuf);
-  console.log('Generated app icons (icon.png, tray.png, icon.ico).');
+    fs.writeFileSync(path.join(ICONS_DIR, 'icon.png'), png256);
+    fs.writeFileSync(path.join(ICONS_DIR, 'tray.png'), png32);
+
+    const icoBuf = await pngToIco([png256, png48, png32, png16]);
+    fs.writeFileSync(path.join(ICONS_DIR, 'icon.ico'), icoBuf);
+    console.log('Generated fallback app icons (icon.png, tray.png, icon.ico).');
+  } else {
+    console.log('Preserving existing Yusr brand icons (icon.png, tray.png, icon.ico).');
+  }
 
   // 2. Synthesize offline guaranteed-PD tones (soft beep, adhkar chime, short takbeer chime)
   writeWav(path.join(ADHAN_DIR, 'soft-beep.wav'), 44100, 1.8, (t) => {
@@ -301,7 +311,7 @@ async function main() {
       nameAr: 'نغمة فجر هادئة (مدمجة)',
       nameFr: 'Carillon doux de l’aube (intégré)',
       nameEn: 'Gentle Dawn Chime (Built-in)',
-      muezzin: 'Adhan DZ Built-in',
+      muezzin: 'Yusr Built-in',
       file: 'fajr-dawn-chime.wav',
       isFajrRecommended: true,
       mode: 'takbeer',
@@ -312,7 +322,7 @@ async function main() {
       nameAr: 'نغمة تنبيه ثلاثية هادئة',
       nameFr: 'Carillon doux (3 notes)',
       nameEn: 'Gentle 3-Note Chime',
-      muezzin: 'Adhan DZ Built-in',
+      muezzin: 'Yusr Built-in',
       file: 'takbeer-chime.wav',
       mode: 'takbeer',
       license: 'CC0 / Built-in Synthesizer',
@@ -322,7 +332,7 @@ async function main() {
       nameAr: 'نغمة هادئة جداً',
       nameFr: 'Bip doux',
       nameEn: 'Soft Harmonic Beep',
-      muezzin: 'Adhan DZ Built-in',
+      muezzin: 'Yusr Built-in',
       file: 'soft-beep.wav',
       mode: 'beep',
       license: 'CC0 / Built-in Synthesizer',
