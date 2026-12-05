@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
   Calculator,
+  Check,
+  Download,
   ExternalLink,
   Info,
   Layers,
+  Loader2,
   MapPin,
   RefreshCw,
   RotateCcw,
@@ -13,6 +16,7 @@ import {
   Square,
   Trash2,
   Upload,
+  User,
   Volume2,
 } from 'lucide-react';
 import { DEVELOPER_NAME, GITHUB_URL } from '../../../shared/constants';
@@ -29,6 +33,7 @@ import type {
   AppSettings,
   CalculationMethodId,
   City,
+  DaytimePeriod,
   HighLatitudeRuleId,
   MonitorInfo,
   ObligatoryPrayerName,
@@ -62,6 +67,7 @@ interface Props {
   onResetSettings: () => Promise<void>;
   onOpenCityPicker: () => void;
   onCheckForUpdates: () => void;
+  onOpenDeveloper: () => void;
 }
 
 const ALL_PRAYERS: PrayerName[] = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -84,11 +90,29 @@ export const SettingsPage: React.FC<Props> = ({
   onResetSettings,
   onOpenCityPicker,
   onCheckForUpdates,
+  onOpenDeveloper,
 }) => {
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [dragActive, setDragActive] = useState(false);
   const [previewingVoiceId, setPreviewingVoiceId] = useState<string | null>(null);
+  const [cachingVoiceId, setCachingVoiceId] = useState<string | null>(null);
+  const [voiceCacheMessage, setVoiceCacheMessage] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleCacheVoice = async (voiceId: string) => {
+    setCachingVoiceId(voiceId);
+    setVoiceCacheMessage(null);
+    try {
+      const res = await window.adhanApi.cacheMuezzinVoice(voiceId);
+      setVoiceCacheMessage(
+        res.ok
+          ? 'Muezzin audio cached locally for offline playback.'
+          : res.error ?? 'Could not download audio now; built-in offline fallback active.',
+      );
+    } finally {
+      setCachingVoiceId(null);
+    }
+  };
 
   useEffect(() => {
     setSection(initialSection);
@@ -266,6 +290,7 @@ export const SettingsPage: React.FC<Props> = ({
             <div className="space-y-3 pt-3 border-t border-current/10">
               {(
                 [
+                  ['reactiveBackground', UI_STRINGS.reactiveBackground],
                   ['quietMode', UI_STRINGS.quietModeToggle],
                   ['autoStart', UI_STRINGS.autoStart],
                   ['startMinimized', UI_STRINGS.startMinimized],
@@ -287,6 +312,34 @@ export const SettingsPage: React.FC<Props> = ({
                   />
                 </label>
               ))}
+
+              {settings.general.reactiveBackground && (
+                <label className="block space-y-1.5 text-sm pt-2 border-t border-current/10">
+                  <span className="opacity-65 block text-xs uppercase tracking-wider font-semibold">
+                    {UI_STRINGS.reactivePreview}
+                  </span>
+                  <select
+                    value={settings.general.reactiveBackgroundPreview ?? 'auto'}
+                    onChange={(e) =>
+                      void onSaveSettings({
+                        general: {
+                          ...settings.general,
+                          reactiveBackgroundPreview: e.target.value as DaytimePeriod | 'auto',
+                        },
+                      })
+                    }
+                    className={`w-full sm:w-72 ${inputClass}`}
+                  >
+                    <option value="auto">{UI_STRINGS.reactiveAuto}</option>
+                    <option value="fajr">Fajr Dawn (الفجر)</option>
+                    <option value="sunrise">Sunrise &amp; Morning (الشروق)</option>
+                    <option value="dhuhr">Midday Zenith (الظهر)</option>
+                    <option value="asr">Late Afternoon (العصر)</option>
+                    <option value="maghrib">Maghrib Dusk (المغرب)</option>
+                    <option value="isha">Night Sky (العشاء)</option>
+                  </select>
+                </label>
+              )}
             </div>
 
             <div className="pt-3 border-t border-current/10 flex justify-end">
@@ -624,6 +677,115 @@ export const SettingsPage: React.FC<Props> = ({
                   </div>
                 );
               })}
+            </div>
+
+            {/* Muezzins Directory (including Nasser Al-Qatami) */}
+            <div className="pt-3 border-t border-current/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-sm font-bold">Muezzins &amp; Reciters (المؤذنون)</div>
+                  <div className="text-xs opacity-60">
+                    Includes Sheikh Nasser Al-Qatami, Alafasy, Makkah, Madinah, Al-Aqsa, and built-in offline voices.
+                  </div>
+                </div>
+                {voiceCacheMessage && (
+                  <span className="text-xs px-2.5 py-1 rounded-lg border border-current/15 opacity-80">
+                    {voiceCacheMessage}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {voices
+                  .filter((v) => v.mode === 'full')
+                  .map((v) => {
+                    const isPrimary = settings.adhan.voiceId === v.id;
+                    const isFajr = settings.adhan.fajrVoiceId === v.id;
+                    const isPreview = previewingVoiceId === v.id;
+                    const isCaching = cachingVoiceId === v.id;
+
+                    return (
+                      <div
+                        key={v.id}
+                        className={`rounded-xl border p-3.5 space-y-2.5 ${
+                          isPrimary || isFajr ? 'border-current/40 bg-current/[0.04]' : 'border-current/12'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm truncate">{v.muezzin}</div>
+                            <div className="font-arabic text-xs opacity-75 truncate" dir="rtl">
+                              {v.nameAr}
+                            </div>
+                            <div className="text-[11px] opacity-55 mt-0.5">
+                              {v.origin ?? v.license} · {v.isCached ? 'Offline Ready' : 'Stream + Fallback'}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => toggleVoicePreview(v.id)}
+                              className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 ${
+                                isPreview ? primaryBtn : secondaryBtn
+                              }`}
+                            >
+                              {isPreview ? (
+                                <Square className="w-3 h-3 fill-current" />
+                              ) : (
+                                <Volume2 className="w-3 h-3" />
+                              )}
+                              <span>{isPreview ? 'Stop' : 'Test'}</span>
+                            </button>
+
+                            {!v.isCached && (v.archiveItem || v.remoteUrl) && (
+                              <button
+                                type="button"
+                                disabled={isCaching}
+                                onClick={() => void handleCacheVoice(v.id)}
+                                className={`px-2 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 ${secondaryBtn}`}
+                                title="Download & cache locally for offline prayer alerts"
+                              >
+                                {isCaching ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Download className="w-3 h-3" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void onSaveSettings({ adhan: { ...settings.adhan, voiceId: v.id } })
+                            }
+                            className={`px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1 ${
+                              isPrimary ? primaryBtn : secondaryBtn
+                            }`}
+                          >
+                            {isPrimary && <Check className="w-3 h-3" />}
+                            <span>Primary</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void onSaveSettings({ adhan: { ...settings.adhan, fajrVoiceId: v.id } })
+                            }
+                            className={`px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1 ${
+                              isFajr ? primaryBtn : secondaryBtn
+                            }`}
+                          >
+                            {isFajr && <Check className="w-3 h-3" />}
+                            <span>Fajr</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
             </div>
 
             {/* Volume, Fade-in, Fade-out, Pre-Adhan */}
@@ -1349,23 +1511,29 @@ export const SettingsPage: React.FC<Props> = ({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={onOpenDeveloper}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition ${primaryBtn}`}
               >
+                <User className="w-3.5 h-3.5" />
+                <span>Developer Page ({DEVELOPER_NAME})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void window.adhanApi.openExternal(GITHUB_URL)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${secondaryBtn}`}
+              >
                 <ExternalLink className="w-3.5 h-3.5" />
-                {UI_STRINGS.githubLink}
-              </a>
-              <a
-                href={`${GITHUB_URL}/blob/main/CREDITS.md`}
-                target="_blank"
-                rel="noreferrer"
+                <span>{UI_STRINGS.githubLink}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void window.adhanApi.openExternal(`${GITHUB_URL}/adhan-dz/blob/main/CREDITS.md`)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition ${secondaryBtn}`}
               >
                 {UI_STRINGS.creditsLink}
-              </a>
+              </button>
             </div>
 
             <div className="pt-3 border-t border-current/10 space-y-3">

@@ -3,6 +3,7 @@
  *
  * Thin wrapper around electron-updater with strict TypeScript alignment
  * against src/shared/types.ts#UpdaterState.
+ * Disables external self-update checks automatically for Microsoft Store (APPX/MSIX) builds.
  */
 
 import { app, BrowserWindow, ipcMain } from 'electron';
@@ -82,9 +83,21 @@ export function shouldShowWhatsNew(version: string): boolean {
 }
 
 export function setupUpdater(options: { autoUpdateEnabled: boolean }): void {
-  if (!app.isPackaged) {
-    log('Development mode — auto-updater checks disabled.');
-    ipcMain.handle('updater:check', () => undefined);
+  const isMicrosoftStore = Boolean((process as NodeJS.Process & { windowsStore?: boolean }).windowsStore);
+
+  if (!app.isPackaged || isMicrosoftStore) {
+    log(
+      isMicrosoftStore
+        ? 'Microsoft Store runtime detected — updates managed by Microsoft Store.'
+        : 'Development mode — auto-updater checks disabled.',
+    );
+    ipcMain.handle('updater:check', () => {
+      if (isMicrosoftStore) {
+        setState({ phase: 'up_to_date' });
+        setTimeout(() => setState({ phase: 'idle' }), 4000);
+      }
+      return undefined;
+    });
     ipcMain.handle('updater:download', () => undefined);
     ipcMain.handle('updater:quit-and-install', () => undefined);
     ipcMain.handle('updater:get-state', () => state);
@@ -142,7 +155,7 @@ export function setupUpdater(options: { autoUpdateEnabled: boolean }): void {
     setState({
       phase: 'ready',
       version: info.version,
-      releaseNotes: normalizeReleaseNotes(info.releaseNotes),
+      releaseNotes: normalizeReleaseNotes(activeInfo?.releaseNotes),
     });
   });
 

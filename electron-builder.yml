@@ -18,12 +18,22 @@ files:
   - dist-electron/**/*
   - data/**/*
   - assets/**/*
+  - "!assets/icons/appx/**"
+  - "!assets/icons/store-listing/**"
+  - "!assets/icons/yusr.png"
+  - "!dist-electron/**/*.js.map"
+  - "!**/*.log"
   - package.json
 extraResources:
   - from: data
     to: data
   - from: assets
     to: assets
+    filter:
+      - "**/*"
+      - "!icons/appx/**"
+      - "!icons/store-listing/**"
+      - "!icons/yusr.png"
 win:
   icon: assets/icons/icon.ico
   target:
@@ -41,6 +51,25 @@ nsis:
   shortcutName: Yusr
 portable:
   artifactName: Yusr-${version}-Portable-x64.exe
+appx:
+  # ── Microsoft Partner Center Identity (UPDATE BEFORE STORE SUBMISSION) ────
+  # Retrieve these exact 3 values from Partner Center -> Product Management -> Product Identity
+  identityName: REPLACE.Yusr                               # ← Replace with Partner Center Identity.Name
+  publisher: CN=REPLACE-WITH-PARTNER-CENTER-PUBLISHER-ID   # ← Replace with Partner Center Publisher (CN=...)
+  publisherDisplayName: Diaa Latrach                       # ← Verify exact Publisher Display Name in Partner Center
+  # ───────────────────────────────────────────────────────────────────────────
+  applicationId: Yusr.Desktop
+  displayName: Yusr
+  backgroundColor: "#09090B"
+  showNameOnTiles: false
+  languages:
+    - en-US
+    - ar
+  capabilities:
+    - runFullTrust
+  addAutoLaunchExtension: false
+  electronUpdaterAware: false
+  artifactName: Yusr-${version}-Store-${arch}.appx
 mac:
   icon: assets/icons/icon.png
   category: public.app-category.lifestyle

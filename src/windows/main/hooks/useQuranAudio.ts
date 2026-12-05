@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSurahAudioUrl, QURAN_RECITERS, SURAHS } from '../../../shared/quran';
-import type { AppSettings, QuranPlaybackPreferences, QuranReciter, SurahMeta } from '../../../shared/types';
+import type {
+  AppSettings,
+  QuranDownloadEntry,
+  QuranDownloadProgress,
+  QuranPlaybackPreferences,
+  QuranReciter,
+  SurahMeta,
+} from '../../../shared/types';
 
 export type StreamStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+
+export function makeDownloadKey(reciterId: string, surahNumber: number): string {
+  return `${reciterId}:${surahNumber}`;
+}
 
 export interface QuranAudioController {
   reciter: QuranReciter;
@@ -13,6 +24,10 @@ export interface QuranAudioController {
   currentTime: number;
   duration: number;
   bufferedFraction: number;
+  isPlayingOffline: boolean;
+  downloadEntries: Record<string, QuranDownloadEntry>;
+  downloadStates: Record<string, QuranDownloadProgress>;
+  totalDownloadedBytes: number;
   selectSurah: (surahNumber: number, autoplay?: boolean) => void;
   selectReciter: (reciterId: string, autoplay?: boolean) => void;
   togglePlayPause: () => void;
@@ -25,6 +40,10 @@ export interface QuranAudioController {
   toggleRepeatSurah: () => void;
   toggleAutoPlayNext: () => void;
   retryStream: () => void;
+  downloadSurah: (reciterId: string, surahNumber: number) => Promise<void>;
+  cancelDownload: (reciterId: string, surahNumber: number) => Promise<void>;
+  deleteDownload: (reciterId: string, surahNumber: number) => Promise<void>;
+  clearAllDownloads: () => Promise<void>;
 }
 
 export function useQuranAudio(
@@ -35,12 +54,18 @@ export function useQuranAudio(
   const prefsRef = useRef<QuranPlaybackPreferences | null>(null);
   const lastSavedPosRef = useRef<number>(0);
   const pendingSeekRef = useRef<number | null>(null);
+  const downloadEntriesRef = useRef<Record<string, QuranDownloadEntry>>({});
 
   const [status, setStatus] = useState<StreamStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [bufferedFraction, setBufferedFraction] = useState(0);
+  const [isPlayingOffline, setIsPlayingOffline] = useState(false);
+
+  const [downloadEntries, setDownloadEntries] = useState<Record<string, QuranDownloadEntry>>({});
+  const [downloadStates, setDownloadStates] = useState<Record<string, QuranDownloadProgress>>({});
+  const [totalDownloadedBytes, setTotalDownloadedBytes] = useState(0);
 
   const prefs = useMemo<QuranPlaybackPreferences>(
     () =>
@@ -60,6 +85,55 @@ export function useQuranAudio(
   useEffect(() => {
     prefsRef.current = prefs;
   }, [prefs]);
+
+  const applyDownloadsSnapshot = useCallback(
+    (snap: { entries: QuranDownloadEntry[]; totalBytes: number }) => {
+      const map: Record<string, QuranDownloadEntry> = {};
+      const stateMap: Record<string, QuranDownloadProgress> = {};
+      for (const e of snap.entries) {
+        map[e.key] = e;
+        stateMap[e.key] = {
+          key: e.key,
+          reciterId: e.reciterId,
+          surahNumber: e.surahNumber,
+          status: 'downloaded',
+          progress: 100,
+          sizeBytes: e.sizeBytes,
+        };
+      }
+      downloadEntriesRef.current = map;
+      setDownloadEntries(map);
+      setTotalDownloadedBytes(snap.totalBytes);
+      setDownloadStates((prev) => {
+        const merged: Record<string, QuranDownloadProgress> = { ...stateMap };
+        for (const [k, v] of Object.entries(prev)) {
+          if (v.status === 'downloading' || v.status === 'error') {
+            merged[k] = v;
+          }
+        }
+        return merged;
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    window.adhanApi
+      .listQuranDownloads()
+      .then(applyDownloadsSnapshot)
+      .catch(() => undefined);
+
+    const unsub = window.adhanApi.onQuranDownloadProgress((ev) => {
+      setDownloadStates((prev) => ({ ...prev, [ev.key]: ev }));
+      if (ev.status === 'downloaded' || ev.status === 'idle') {
+        window.adhanApi
+          .listQuranDownloads()
+          .then(applyDownloadsSnapshot)
+          .catch(() => undefined);
+      }
+    });
+    return () => unsub();
+  }, [applyDownloadsSnapshot]);
 
   const reciter = useMemo(
     () => QURAN_RECITERS.find((r) => r.id === prefs.reciterId) ?? QURAN_RECITERS[0],
@@ -82,6 +156,22 @@ export function useQuranAudio(
     [onPersistQuran],
   );
 
+  const resolvePlaybackSource = useCallback((targetReciter: QuranReciter, targetSurahNum: number) => {
+    const key = makeDownloadKey(targetReciter.id, targetSurahNum);
+    const local = downloadEntriesRef.current[key];
+    if (local) {
+      const padded = String(targetSurahNum).padStart(3, '0');
+      return {
+        url: `adhan-media://quran/${encodeURIComponent(targetReciter.id)}/${padded}.mp3`,
+        offline: true,
+      };
+    }
+    return {
+      url: buildSurahAudioUrl(targetReciter, targetSurahNum),
+      offline: false,
+    };
+  }, []);
+
   const loadSource = useCallback(
     (targetReciter: QuranReciter, targetSurahNum: number, resumeSeconds: number, autoplay: boolean) => {
       const audio = audioRef.current;
@@ -93,7 +183,9 @@ export function useQuranAudio(
       setCurrentTime(resumeSeconds);
       pendingSeekRef.current = resumeSeconds > 0 ? resumeSeconds : null;
 
-      const url = buildSurahAudioUrl(targetReciter, targetSurahNum);
+      const { url, offline } = resolvePlaybackSource(targetReciter, targetSurahNum);
+      setIsPlayingOffline(offline);
+
       if (audio.src !== url) {
         audio.src = url;
         audio.load();
@@ -107,19 +199,20 @@ export function useQuranAudio(
         audio.play().catch(() => {
           setStatus('error');
           setErrorMessage(
-            navigator.onLine
-              ? 'Playback could not start. Check your audio device or try another reciter.'
-              : 'You appear to be offline. Connect to the internet to stream Quran recitations.',
+            offline
+              ? 'Could not start offline audio playback.'
+              : navigator.onLine
+                ? 'Playback could not start. Check your audio device or try another reciter.'
+                : 'You appear to be offline. Download this Surah or connect to stream Quran recitations.',
           );
         });
       } else {
         setStatus('paused');
       }
     },
-    [],
+    [resolvePlaybackSource],
   );
 
-  // Initialize persistent HTMLAudioElement once
   useEffect(() => {
     const audio = new Audio();
     audio.preload = 'metadata';
@@ -167,8 +260,8 @@ export function useQuranAudio(
       setStatus('error');
       setErrorMessage(
         navigator.onLine
-          ? 'Unable to load audio stream from the reciter server. Please retry or choose another reciter.'
-          : 'Offline mode detected. Quran audio streaming requires an active internet connection.',
+          ? 'Unable to load audio stream from the reciter server. Please retry or download for offline playback.'
+          : 'Offline mode detected. Download Surahs while online for uninterrupted offline playback.',
       );
     };
 
@@ -214,7 +307,6 @@ export function useQuranAudio(
     };
   }, [loadSource, persistPatch]);
 
-  // Sync volume, mute, playbackRate, and initial restored source
   const initializedRef = useRef(false);
   useEffect(() => {
     const audio = audioRef.current;
@@ -264,7 +356,7 @@ export function useQuranAudio(
         setErrorMessage(
           navigator.onLine
             ? 'Unable to start audio stream. Please retry.'
-            : 'Offline mode detected. Connect to stream Quran audio.',
+            : 'Offline mode detected. Download Surahs or connect to stream Quran audio.',
         );
       });
     } else {
@@ -301,7 +393,7 @@ export function useQuranAudio(
       if (audioRef.current) {
         audioRef.current.volume = clamped;
       }
-      persistPatch({ volume: clamped, muted: clamped === 0 ? true : false });
+      persistPatch({ volume: clamped, muted: clamped === 0 });
     },
     [persistPatch],
   );
@@ -339,6 +431,24 @@ export function useQuranAudio(
     loadSource(reciter, prefs.surahNumber, currentTime, true);
   }, [currentTime, loadSource, prefs.surahNumber, reciter]);
 
+  const downloadSurah = useCallback(async (reciterId: string, surahNumber: number) => {
+    await window.adhanApi.downloadQuranSurah(reciterId, surahNumber);
+  }, []);
+
+  const cancelDownload = useCallback(async (reciterId: string, surahNumber: number) => {
+    await window.adhanApi.cancelQuranDownload(reciterId, surahNumber);
+  }, []);
+
+  const deleteDownload = useCallback(async (reciterId: string, surahNumber: number) => {
+    const snap = await window.adhanApi.deleteQuranDownload(reciterId, surahNumber);
+    applyDownloadsSnapshot(snap);
+  }, [applyDownloadsSnapshot]);
+
+  const clearAllDownloads = useCallback(async () => {
+    const snap = await window.adhanApi.clearQuranDownloads();
+    applyDownloadsSnapshot(snap);
+  }, [applyDownloadsSnapshot]);
+
   return {
     reciter,
     surah,
@@ -348,6 +458,10 @@ export function useQuranAudio(
     currentTime,
     duration,
     bufferedFraction,
+    isPlayingOffline,
+    downloadEntries,
+    downloadStates,
+    totalDownloadedBytes,
     selectSurah,
     selectReciter,
     togglePlayPause,
@@ -360,5 +474,9 @@ export function useQuranAudio(
     toggleRepeatSurah,
     toggleAutoPlayNext,
     retryStream,
+    downloadSurah,
+    cancelDownload,
+    deleteDownload,
+    clearAllDownloads,
   };
 }

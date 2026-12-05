@@ -9,7 +9,18 @@ import type {
   ComputedPrayerTimes,
   CountdownState,
   GeoLocationResult,
+  IslamicBookBookmark,
+  IslamicBookContentResponse,
+  IstighfarStats,
+  MushafPdfExportRequest,
+  MushafPdfExportResult,
+  MushafSourceInfo,
+  MushafSurahData,
   ObligatoryPrayerName,
+  QuranDownloadEntry,
+  QuranDownloadProgress,
+  QuranDownloadsSnapshot,
+  BooksUserState,
   UpdaterState,
 } from '../src/shared/types';
 
@@ -47,6 +58,52 @@ const api = {
   },
   deleteCustomVoice: (voiceId: string): Promise<AdhanVoice[]> =>
     ipcRenderer.invoke('audio:delete-custom', voiceId),
+  cacheMuezzinVoice: (
+    voiceId: string,
+  ): Promise<{ ok: boolean; voices: AdhanVoice[]; error?: string }> =>
+    ipcRenderer.invoke('audio:cache-voice', voiceId),
+
+  openExternal: (url: string): Promise<boolean> => ipcRenderer.invoke('app:open-external', url),
+  openPath: (filePath: string): Promise<boolean> => ipcRenderer.invoke('app:open-path', filePath),
+  showItemInFolder: (filePath: string): Promise<boolean> => ipcRenderer.invoke('app:show-item', filePath),
+
+  listQuranDownloads: (): Promise<QuranDownloadsSnapshot> => ipcRenderer.invoke('quran:downloads-list'),
+  downloadQuranSurah: (reciterId: string, surahNumber: number): Promise<QuranDownloadEntry | null> =>
+    ipcRenderer.invoke('quran:download-surah', reciterId, surahNumber),
+  cancelQuranDownload: (reciterId: string, surahNumber: number): Promise<void> =>
+    ipcRenderer.invoke('quran:cancel-download', reciterId, surahNumber),
+  deleteQuranDownload: (reciterId: string, surahNumber: number): Promise<QuranDownloadsSnapshot> =>
+    ipcRenderer.invoke('quran:delete-download', reciterId, surahNumber),
+  clearQuranDownloads: (): Promise<QuranDownloadsSnapshot> => ipcRenderer.invoke('quran:clear-downloads'),
+  onQuranDownloadProgress: (cb: (event: QuranDownloadProgress) => void): (() => void) => {
+    const handler = (_e: Electron.IpcRendererEvent, ev: QuranDownloadProgress) => cb(ev);
+    ipcRenderer.on('quran:download-progress', handler);
+    return () => ipcRenderer.removeListener('quran:download-progress', handler);
+  },
+
+  getMushafSourceInfo: (): Promise<MushafSourceInfo> => ipcRenderer.invoke('mushaf:get-source-info'),
+  importMushafPdf: (): Promise<MushafSourceInfo> => ipcRenderer.invoke('mushaf:import-pdf'),
+  getMushafSurah: (surahNumber: number): Promise<MushafSurahData> =>
+    ipcRenderer.invoke('mushaf:get-surah', surahNumber),
+  exportMushafPdf: (req: MushafPdfExportRequest): Promise<MushafPdfExportResult> =>
+    ipcRenderer.invoke('mushaf:export-pdf', req),
+  onMushafPdfProgress: (cb: (ev: { statusText: string; percent: number }) => void): (() => void) => {
+    const handler = (_e: Electron.IpcRendererEvent, ev: { statusText: string; percent: number }) => cb(ev);
+    ipcRenderer.on('mushaf:pdf-progress', handler);
+    return () => ipcRenderer.removeListener('mushaf:pdf-progress', handler);
+  },
+
+  getBooksState: (): Promise<BooksUserState> => ipcRenderer.invoke('books:get-state'),
+  getBookSection: (bookId: string, sectionId: number): Promise<IslamicBookContentResponse> =>
+    ipcRenderer.invoke('books:get-section', bookId, sectionId),
+  saveBookBookmark: (bookmark: IslamicBookBookmark, fontSize?: number): Promise<BooksUserState> =>
+    ipcRenderer.invoke('books:save-bookmark', bookmark, fontSize),
+  setBooksFontSize: (fontSize: number): Promise<BooksUserState> =>
+    ipcRenderer.invoke('books:set-font-size', fontSize),
+
+  getIstighfarStats: (): Promise<IstighfarStats> => ipcRenderer.invoke('istighfar:get-stats'),
+  saveIstighfarStats: (stats: IstighfarStats): Promise<IstighfarStats> =>
+    ipcRenderer.invoke('istighfar:save-stats', stats),
 
   previewAdhanNotch: (prayer?: ObligatoryPrayerName): Promise<void> =>
     ipcRenderer.invoke('dev:preview-adhan', prayer),

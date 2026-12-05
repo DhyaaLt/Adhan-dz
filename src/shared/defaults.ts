@@ -244,6 +244,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     minimizeToTray: true,
     autoUpdateEnabled: true,
     quietMode: false,
+    reactiveBackground: true,
+    reactiveBackgroundPreview: 'auto',
   },
   location: {
     mode: 'manual',

@@ -1,8 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BellOff,
+  BookMarked,
   BookOpen,
   Calendar,
+  CalendarHeart,
+  Code2,
   Headphones,
   Home,
   MapPin,
@@ -10,9 +13,11 @@ import {
   Pause,
   Play,
   Settings,
+  Sparkles,
   Volume2,
 } from 'lucide-react';
-import { DEVELOPER_NAME, GITHUB_URL } from '../../shared/constants';
+import { DEVELOPER_NAME } from '../../shared/constants';
+import { resolveDaytimePeriod } from '../../shared/daylight';
 import { UI_STRINGS } from '../../shared/i18n';
 import type {
   AdhanVoice,
@@ -29,12 +34,25 @@ import { CityPickerModal } from './components/CityPickerModal';
 import { UpdateCard, WhatsNewCard } from './components/UpdateOverlays';
 import { useQuranAudio } from './hooks/useQuranAudio';
 import { AdhkarPage } from './pages/AdhkarPage';
+import { BooksPage } from './pages/BooksPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { DeveloperPage } from './pages/DeveloperPage';
+import { IstighfarPage } from './pages/IstighfarPage';
+import { OccasionsPage } from './pages/OccasionsPage';
 import { QuranPage } from './pages/QuranPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TimetablePage } from './pages/TimetablePage';
 
-type TabId = 'dashboard' | 'quran' | 'timetable' | 'adhkar' | 'settings';
+type TabId =
+  | 'dashboard'
+  | 'quran'
+  | 'books'
+  | 'timetable'
+  | 'occasions'
+  | 'istighfar'
+  | 'adhkar'
+  | 'settings'
+  | 'developer';
 
 export const MainApp: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -160,6 +178,16 @@ export const MainApp: React.FC = () => {
     (settings?.general.theme === 'system' && systemDark) ||
     !settings;
 
+  const atmosphere = useMemo(
+    () =>
+      resolveDaytimePeriod(
+        countdown ? new Date(countdown.nowIso) : new Date(),
+        today,
+        settings?.general.reactiveBackgroundPreview ?? 'auto',
+      ),
+    [countdown, settings?.general.reactiveBackgroundPreview, today],
+  );
+
   if (!settings || !activeCity || !today || !countdown) {
     return (
       <div className="min-h-screen bg-[#050505] text-zinc-200 flex flex-col items-center justify-center gap-3">
@@ -174,28 +202,58 @@ export const MainApp: React.FC = () => {
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     { id: 'dashboard', label: UI_STRINGS.navDashboard, icon: <Home className="w-4 h-4" /> },
     { id: 'quran', label: UI_STRINGS.navQuran, icon: <Headphones className="w-4 h-4" /> },
+    { id: 'books', label: UI_STRINGS.navBooks, icon: <BookMarked className="w-4 h-4" /> },
     { id: 'timetable', label: UI_STRINGS.navTimetable, icon: <Calendar className="w-4 h-4" /> },
+    { id: 'occasions', label: UI_STRINGS.navOccasions, icon: <CalendarHeart className="w-4 h-4" /> },
+    { id: 'istighfar', label: UI_STRINGS.navIstighfar, icon: <Sparkles className="w-4 h-4" /> },
     { id: 'adhkar', label: UI_STRINGS.navAdhkar, icon: <BookOpen className="w-4 h-4" /> },
     { id: 'settings', label: UI_STRINGS.navSettings, icon: <Settings className="w-4 h-4" /> },
+    { id: 'developer', label: UI_STRINGS.navDeveloper, icon: <Code2 className="w-4 h-4" /> },
   ];
 
   const cityLabel = settings.location.useCustomCoords
     ? settings.location.customNameLat
     : activeCity.nameLat;
 
+  const rootBackgroundStyle: React.CSSProperties | undefined = settings.general.reactiveBackground
+    ? { background: isDark ? atmosphere.darkBackground : atmosphere.lightBackground }
+    : undefined;
+
   return (
     <div
-      className={`min-h-screen flex flex-col transition-colors ${
+      style={rootBackgroundStyle}
+      className={`relative min-h-screen flex flex-col transition-all duration-700 ${
         isDark ? 'bg-[#050505] text-zinc-100' : 'bg-[#f6f6f7] text-zinc-900'
       }`}
     >
+      {settings.general.reactiveBackground && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 overflow-hidden z-0 transition-opacity duration-700"
+        >
+          <div
+            className="absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[280px] rounded-full blur-3xl opacity-60"
+            style={{ background: isDark ? atmosphere.darkAccentGlow : atmosphere.lightAccentGlow }}
+          />
+          {atmosphere.showStars && isDark && (
+            <div
+              className="absolute inset-0 opacity-25"
+              style={{
+                backgroundImage:
+                  'radial-gradient(1px 1px at 14% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 11%, #fff, transparent), radial-gradient(1.5px 1.5px at 67% 15%, #fff, transparent), radial-gradient(1px 1px at 84% 24%, #fff, transparent), radial-gradient(1px 1px at 51% 8%, #fff, transparent)',
+              }}
+            />
+          )}
+        </div>
+      )}
+
       {/* Monochrome Top Header */}
       <header
         className={`no-print sticky top-0 z-30 border-b backdrop-blur-xl ${
-          isDark ? 'bg-[#050505]/90 border-white/10' : 'bg-white/90 border-black/10'
+          isDark ? 'bg-[#050505]/85 border-white/10' : 'bg-white/85 border-black/10'
         }`}
       >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 shrink-0">
             <BrandMark size={36} inverted={!isDark} />
             <div>
@@ -215,14 +273,15 @@ export const MainApp: React.FC = () => {
             </div>
           </div>
 
-          <nav className="flex items-center gap-1">
+          <nav className="flex items-center gap-0.5 overflow-x-auto">
             {navItems.map((item) => {
               const active = tab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setTab(item.id)}
-                  className={`px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ${
+                  title={item.label}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shrink-0 ${
                     active
                       ? isDark
                         ? 'bg-white text-black shadow-sm'
@@ -233,7 +292,7 @@ export const MainApp: React.FC = () => {
                   }`}
                 >
                   {item.icon}
-                  <span className="hidden md:inline">{item.label}</span>
+                  <span className="hidden xl:inline">{item.label}</span>
                 </button>
               );
             })}
@@ -341,7 +400,7 @@ export const MainApp: React.FC = () => {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
         {tab === 'dashboard' && (
           <DashboardPage
             settings={settings}
@@ -353,9 +412,12 @@ export const MainApp: React.FC = () => {
             onOpenCityPicker={() => setCityPickerOpen(true)}
             onSaveSettings={(patch) => handleSaveSettings(patch)}
             onOpenQuran={() => setTab('quran')}
+            onOpenOccasions={() => setTab('occasions')}
+            onOpenIstighfar={() => setTab('istighfar')}
           />
         )}
         {tab === 'quran' && <QuranPage quran={quranAudio} isDark={isDark} />}
+        {tab === 'books' && <BooksPage isDark={isDark} />}
         {tab === 'timetable' && (
           <TimetablePage
             settings={settings}
@@ -364,6 +426,16 @@ export const MainApp: React.FC = () => {
             isDark={isDark}
           />
         )}
+        {tab === 'occasions' && (
+          <OccasionsPage
+            settings={settings}
+            activeTimezone={activeTimezone}
+            today={today}
+            countdown={countdown}
+            isDark={isDark}
+          />
+        )}
+        {tab === 'istighfar' && <IstighfarPage isDark={isDark} />}
         {tab === 'adhkar' && <AdhkarPage settings={settings} isDark={isDark} />}
         {tab === 'settings' && (
           <SettingsPage
@@ -381,8 +453,10 @@ export const MainApp: React.FC = () => {
             onResetSettings={handleResetSettings}
             onOpenCityPicker={() => setCityPickerOpen(true)}
             onCheckForUpdates={() => void window.adhanApi.checkForUpdates()}
+            onOpenDeveloper={() => setTab('developer')}
           />
         )}
+        {tab === 'developer' && <DeveloperPage appVersion={appVersion} isDark={isDark} />}
       </main>
 
       {/* Persistent Bottom Mini Bar if paused/active outside Quran tab */}
@@ -419,14 +493,18 @@ export const MainApp: React.FC = () => {
 
       {/* Footer */}
       <footer
-        className={`no-print text-center py-3 text-[11px] opacity-50 border-t ${
+        className={`relative z-10 no-print text-center py-3 text-[11px] opacity-55 border-t ${
           isDark ? 'border-white/8' : 'border-black/10'
         }`}
       >
         {UI_STRINGS.footerCredit}{' '}
-        <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="underline hover:opacity-80">
+        <button
+          type="button"
+          onClick={() => setTab('developer')}
+          className="underline hover:opacity-85 cursor-pointer"
+        >
           {DEVELOPER_NAME}
-        </a>{' '}
+        </button>{' '}
         · v{appVersion}
       </footer>
 

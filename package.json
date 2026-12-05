@@ -16,9 +16,12 @@
     "build": "npm run build:electron && npm run build:renderer",
     "dist": "npm run build && electron-builder --win",
     "dist:dir": "npm run build && electron-builder --win --dir",
+    "dist:store": "npm run build && electron-builder --win appx",
+    "dist:store:x64": "npm run build && electron-builder --win appx --x64",
     "release": "npm run build && electron-builder --win --publish always",
     "build:cities": "tsx scripts/build-cities.ts",
     "generate:assets": "tsx scripts/generate-assets.ts",
+    "generate:store-assets": "tsx scripts/generate-store-assets.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit"
   },

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Bell,
   BellOff,
+  CalendarHeart,
   Clock,
   Headphones,
   MapPin,
@@ -16,12 +17,14 @@ import {
   Volume1,
 } from 'lucide-react';
 import { CALCULATION_PRESETS } from '../../../shared/defaults';
+import { resolveDaytimePeriod } from '../../../shared/daylight';
 import {
   NOTIFICATION_MODE_LABELS,
   PRAYER_LABELS,
   UI_STRINGS,
   formatDigits,
 } from '../../../shared/i18n';
+import { computeUpcomingOccasions } from '../../../shared/occasions';
 import {
   formatClockInZone,
   formatDuration,
@@ -47,6 +50,8 @@ interface Props {
   onOpenCityPicker: () => void;
   onSaveSettings: (patch: Partial<AppSettings>) => Promise<void>;
   onOpenQuran: () => void;
+  onOpenOccasions: () => void;
+  onOpenIstighfar: () => void;
 }
 
 const PRAYER_ICONS: Record<PrayerName, React.ReactNode> = {
@@ -84,9 +89,31 @@ export const DashboardPage: React.FC<Props> = ({
   onOpenCityPicker,
   onSaveSettings,
   onOpenQuran,
+  onOpenOccasions,
+  onOpenIstighfar,
 }) => {
   const digits = settings.general.digitStyle;
   const timeFmt = settings.general.timeFormat;
+
+  const atmosphere = useMemo(
+    () =>
+      resolveDaytimePeriod(
+        new Date(countdown.nowIso),
+        today,
+        settings.general.reactiveBackgroundPreview ?? 'auto',
+      ),
+    [countdown.nowIso, settings.general.reactiveBackgroundPreview, today],
+  );
+
+  const nextOccasion = useMemo(
+    () =>
+      computeUpcomingOccasions(
+        new Date(countdown.nowIso),
+        activeTimezone,
+        settings.calculation.hijriAdjustment,
+      )[0],
+    [activeTimezone, countdown.nowIso, settings.calculation.hijriAdjustment, today.dateKey],
+  );
 
   const cityLabel = settings.location.useCustomCoords
     ? settings.location.customNameLat
@@ -363,6 +390,53 @@ export const DashboardPage: React.FC<Props> = ({
           </div>
         </section>
       )}
+
+      {/* Upcoming Islamic Occasion + Daytime Period Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {nextOccasion && (
+          <button
+            type="button"
+            onClick={onOpenOccasions}
+            className={`text-left rounded-2xl border p-4 flex items-center justify-between gap-3 transition hover:border-current/30 ${cardSurface}`}
+          >
+            <div className="min-w-0 space-y-1">
+              <div className="text-[11px] uppercase tracking-wider opacity-55 font-semibold flex items-center gap-1.5">
+                <CalendarHeart className="w-3.5 h-3.5" />
+                <span>Next Islamic Occasion</span>
+              </div>
+              <div className="font-bold text-sm truncate">
+                {nextOccasion.nameEn} · <span className="font-arabic">{nextOccasion.nameAr}</span>
+              </div>
+              <div className="text-[11px] font-mono opacity-60">
+                {nextOccasion.hijriDay} {nextOccasion.hijriMonthNameEn} · {nextOccasion.gregorianFormatted}
+              </div>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl border border-current/20 font-mono text-sm font-bold shrink-0">
+              {nextOccasion.isToday ? 'Today' : `${nextOccasion.remainingDays}d`}
+            </div>
+          </button>
+        )}
+
+        <div className={`rounded-2xl border p-4 flex items-center justify-between gap-3 ${cardSurface}`}>
+          <div className="space-y-1">
+            <div className="text-[11px] uppercase tracking-wider opacity-55 font-semibold">
+              Reactive Atmosphere · {atmosphere.labelEn}
+            </div>
+            <div className="font-arabic text-sm font-bold">{atmosphere.labelAr}</div>
+            <div className="text-[11px] opacity-60">
+              {settings.general.reactiveBackground ? 'Synced with live prayer windows' : 'Static monochrome backdrop'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenIstighfar}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shrink-0 transition ${secondaryBtn}`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Istighfar Counter</span>
+          </button>
+        </div>
+      </section>
 
       {/* Quick Instrument Controls & Quran Shortcut */}
       <section className={`rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 ${cardSurface}`}>

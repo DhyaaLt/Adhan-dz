@@ -10,12 +10,13 @@ import {
   protocol,
   screen,
   session,
+  shell,
   Tray,
 } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DEVELOPER_NAME, GITHUB_URL } from '../src/shared/constants';
+import { DEVELOPER_NAME, GITHUB_URL, MUSHAF_DEFAULT_EXPORT_FILENAME } from '../src/shared/constants';
 import { DEFAULT_CITY } from '../src/shared/defaults';
 import { NOTIFICATION_MODE_LABELS, PRAYER_LABELS, UI_STRINGS } from '../src/shared/i18n';
 import {
@@ -29,6 +30,10 @@ import type {
   AdhkarItem,
   AppSettings,
   GeoLocationResult,
+  IslamicBookBookmark,
+  IstighfarStats,
+  MushafPdfExportRequest,
+  MushafPdfExportResult,
   ObligatoryPrayerName,
   PrayerNotificationMode,
 } from '../src/shared/types';
@@ -36,6 +41,10 @@ import { FullscreenDetector } from './fullscreen';
 import { PrayerScheduler } from './scheduler';
 import { AudioLibraryService } from './services/audio-library';
 import { CityDirectoryService } from './services/cities';
+import { IslamicBooksService } from './services/islamic-books';
+import { IstighfarService } from './services/istighfar';
+import { MushafWarshService } from './services/mushaf-warsh';
+import { QuranDownloadService } from './services/quran-downloads';
 import { ScheduleCacheService } from './services/schedule-cache';
 import { SettingsStore } from './store';
 import {
@@ -87,6 +96,10 @@ let fullscreenDetector: FullscreenDetector;
 let cityService: CityDirectoryService;
 let audioLibrary: AudioLibraryService;
 let scheduleCache: ScheduleCacheService;
+let quranDownloads: QuranDownloadService;
+let mushafWarsh: MushafWarshService;
+let islamicBooks: IslamicBooksService;
+let istighfarService: IstighfarService;
 
 let allAdhkar: AdhkarItem[] = [];
 let currentNotchState: AdhanNotchState = { kind: 'hidden' };
@@ -462,8 +475,8 @@ function updateTrayMenu(settings: AppSettings): void {
 function setupCsp(): void {
   const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
   const csp = isDev
-    ? "default-src 'self' http://localhost:5173 ws://localhost:5173; script-src 'self' 'unsafe-inline' http://localhost:5173; style-src 'self' 'unsafe-inline' http://localhost:5173; font-src 'self' data: http://localhost:5173; img-src 'self' data: http://localhost:5173; media-src 'self' adhan-media: https: blob: data:; connect-src 'self' http://localhost:5173 ws://localhost:5173 https:;"
-    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; media-src 'self' adhan-media: https: blob: data:; connect-src 'self' https:;";
+    ? "default-src 'self' http://localhost:5173 ws://localhost:5173; script-src 'self' 'unsafe-inline' http://localhost:5173; style-src 'self' 'unsafe-inline' http://localhost:5173; font-src 'self' data: http://localhost:5173; img-src 'self' data: blob: https: http://localhost:5173; media-src 'self' adhan-media: https: blob: data:; frame-src 'self' adhan-media: blob:; connect-src 'self' http://localhost:5173 ws://localhost:5173 https:;"
+    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' adhan-media: https: blob: data:; frame-src 'self' adhan-media: blob:; connect-src 'self' https:;";
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
     callback({
@@ -478,6 +491,23 @@ function setupCsp(): void {
 function registerMediaProtocol(): void {
   protocol.handle('adhan-media', (request) => {
     const url = new URL(request.url);
+    if (url.hostname === 'quran') {
+      const parts = url.pathname.replace(/^\/+/, '').split('/');
+      if (parts.length >= 2) {
+        const resolved = quranDownloads?.resolveLocalAudioFile(parts[0], parts.slice(1).join('/'));
+        if (resolved) {
+          return net.fetch(pathToFileURL(resolved).toString());
+        }
+      }
+      return new Response('Quran audio file not found', { status: 404 });
+    }
+    if (url.hostname === 'mushaf-imported' || url.hostname === 'mushaf-bundled') {
+      const resolved = mushafWarsh?.resolvePdfFile(url.hostname, url.pathname);
+      if (resolved) {
+        return net.fetch(pathToFileURL(resolved).toString());
+      }
+      return new Response('Mushaf PDF not found', { status: 404 });
+    }
     const resolved = audioLibrary.resolveAudioFile(url.hostname, url.pathname);
     if (!resolved) {
       return new Response('Audio resource not found', { status: 404 });
@@ -639,6 +669,131 @@ function registerIpc(): void {
     const updated = audioLibrary.deleteCustomVoice(voiceId);
     broadcastSettings(settingsStore.getAll());
     return updated;
+  });
+
+  ipcMain.handle('audio:cache-voice', async (_e, voiceId: string) => {
+    const res = await audioLibrary.cacheMuezzinVoice(voiceId);
+    if (res.ok) {
+      broadcastSettings(settingsStore.getAll());
+    }
+    return res;
+  });
+
+  ipcMain.handle('app:open-external', async (_e, rawUrl: string) => {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        await shell.openExternal(parsed.toString());
+        return true;
+      }
+    } catch {
+      // ignore invalid URLs
+    }
+    return false;
+  });
+
+  ipcMain.handle('app:open-path', async (_e, filePath: string) => {
+    if (!filePath || !fs.existsSync(filePath)) return false;
+    const err = await shell.openPath(filePath);
+    return !err;
+  });
+
+  ipcMain.handle('app:show-item', (_e, filePath: string) => {
+    if (!filePath || !fs.existsSync(filePath)) return false;
+    shell.showItemInFolder(filePath);
+    return true;
+  });
+
+  // Quran offline audio downloads
+  ipcMain.handle('quran:downloads-list', () => quranDownloads.getSnapshot());
+  ipcMain.handle('quran:download-surah', (_e, reciterId: string, surahNumber: number) =>
+    quranDownloads.downloadSurah(reciterId, surahNumber),
+  );
+  ipcMain.handle('quran:cancel-download', (_e, reciterId: string, surahNumber: number) => {
+    quranDownloads.cancelDownload(reciterId, surahNumber);
+  });
+  ipcMain.handle('quran:delete-download', (_e, reciterId: string, surahNumber: number) =>
+    quranDownloads.deleteDownload(reciterId, surahNumber),
+  );
+  ipcMain.handle('quran:clear-downloads', () => quranDownloads.clearAllDownloads());
+
+  // Tajweed Mushaf (Warsh) & PDF export
+  ipcMain.handle('mushaf:get-source-info', () => mushafWarsh.getSourceInfo());
+  ipcMain.handle('mushaf:import-pdf', async () => {
+    if (!mainWindow) return mushafWarsh.getSourceInfo();
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Select Tajweed Warsh Mushaf PDF',
+      properties: ['openFile'],
+      filters: [{ name: 'PDF Documents', extensions: ['pdf'] }],
+    });
+    if (res.canceled || res.filePaths.length === 0) {
+      return mushafWarsh.getSourceInfo();
+    }
+    return mushafWarsh.importLocalPdf(res.filePaths[0]);
+  });
+  ipcMain.handle('mushaf:get-surah', (_e, surahNumber: number) => mushafWarsh.getSurah(surahNumber));
+  ipcMain.handle(
+    'mushaf:export-pdf',
+    async (_e, req: MushafPdfExportRequest): Promise<MushafPdfExportResult> => {
+      if (!mainWindow) {
+        return { ok: false, error: 'Main window unavailable' };
+      }
+      const defaultFileName =
+        req.scope === 'surah' && req.surahNumber
+          ? `Yusr-Mushaf-Warsh-Surah-${String(req.surahNumber).padStart(3, '0')}.pdf`
+          : MUSHAF_DEFAULT_EXPORT_FILENAME;
+
+      const saveRes = await dialog.showSaveDialog(mainWindow, {
+        title: 'Save Tajweed Mushaf (Warsh) PDF',
+        defaultPath: path.join(app.getPath('documents'), defaultFileName),
+        filters: [{ name: 'PDF Document', extensions: ['pdf'] }],
+      });
+
+      if (saveRes.canceled || !saveRes.filePath) {
+        return { ok: false, canceled: true };
+      }
+
+      try {
+        const result = await mushafWarsh.exportToPdf(req, saveRes.filePath, (statusText, percent) => {
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('mushaf:pdf-progress', { statusText, percent });
+          }
+        });
+        return {
+          ok: true,
+          savedPath: saveRes.filePath,
+          sizeBytes: result.sizeBytes,
+          modeUsed: result.modeUsed,
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'PDF generation failed',
+        };
+      }
+    },
+  );
+
+  // Islamic Books reader
+  ipcMain.handle('books:get-state', () => islamicBooks.getUserState());
+  ipcMain.handle('books:get-section', (_e, bookId: string, sectionId: number) =>
+    islamicBooks.getSectionContent(bookId, sectionId),
+  );
+  ipcMain.handle('books:save-bookmark', (_e, bookmark: IslamicBookBookmark, fontSize?: number) =>
+    islamicBooks.saveBookmark(bookmark, fontSize),
+  );
+  ipcMain.handle('books:set-font-size', (_e, fontSize: number) => islamicBooks.setFontSize(fontSize));
+
+  // Istighfar / Tasbih counter
+  ipcMain.handle('istighfar:get-stats', () => {
+    const s = settingsStore.getAll();
+    const tz = getActiveTimezone(s, cityService.getActiveCity(s));
+    return istighfarService.getStats(tz);
+  });
+  ipcMain.handle('istighfar:save-stats', (_e, stats: IstighfarStats) => {
+    const s = settingsStore.getAll();
+    const tz = getActiveTimezone(s, cityService.getActiveCity(s));
+    return istighfarService.saveStats(stats, tz);
   });
 
   ipcMain.handle('dev:preview-adhan', (_e, prayer?: ObligatoryPrayerName) => {
@@ -821,6 +976,14 @@ async function bootstrap(): Promise<void> {
     path.join(app.getPath('userData'), 'custom-adhan'),
   );
   scheduleCache = new ScheduleCacheService(app.getPath('userData'));
+  quranDownloads = new QuranDownloadService(app.getPath('userData'), (ev) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('quran:download-progress', ev);
+    }
+  });
+  mushafWarsh = new MushafWarshService(app.getPath('userData'), resolveResource('assets', 'mushaf'));
+  islamicBooks = new IslamicBooksService(app.getPath('userData'));
+  istighfarService = new IstighfarService(app.getPath('userData'));
 
   cityService.load(
     resolveResource('data', 'cities.json'),

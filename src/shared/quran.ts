@@ -65,6 +65,15 @@ export const QURAN_RECITERS: QuranReciter[] = [
     bitrateLabel: '128 kbps MP3',
   },
   {
+    id: 'qatami',
+    nameEn: 'Nasser Al-Qatami',
+    nameAr: 'ناصر القطامي',
+    style: 'Murattal · Riyadh Emotional',
+    origin: 'Saudi Arabia',
+    serverBaseUrl: 'https://server6.mp3quran.net/qtm',
+    bitrateLabel: '128 kbps MP3',
+  },
+  {
     id: 'husary',
     nameEn: 'Mahmoud Khalil Al-Husary',
     nameAr: 'محمود خليل الحصري',

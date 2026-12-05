@@ -107,12 +107,18 @@ export interface AdhanVoice {
   nameFr?: string;
   nameEn: string;
   muezzin: string;
+  origin?: string;
   file: string;
   isCustom?: boolean;
   isFajrRecommended?: boolean;
   mode: AdhanPlayMode;
   license: string;
   sourceUrl?: string;
+  remoteUrl?: string;
+  archiveItem?: string;
+  archiveQuery?: string;
+  fallbackFile?: string;
+  isCached?: boolean;
 }
 
 export type FloatingMode = 'attached' | 'floating';
@@ -134,6 +140,8 @@ export interface QuranPlaybackPreferences {
   autoPlayNext: boolean;
 }
 
+export type DaytimePeriod = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+
 export interface AppSettings {
   general: {
     theme: ThemeMode;
@@ -144,6 +152,8 @@ export interface AppSettings {
     minimizeToTray: boolean;
     autoUpdateEnabled: boolean;
     quietMode: boolean;
+    reactiveBackground: boolean;
+    reactiveBackgroundPreview: DaytimePeriod | 'auto';
   };
   location: {
     mode: 'manual' | 'auto';
@@ -365,9 +375,181 @@ export interface AppBootstrapPayload {
   scheduleCacheCount: number;
 }
 
-export interface UpdaterStateIdle {
-  phase: 'idle';
+export type QuranDownloadStatus = 'idle' | 'downloading' | 'downloaded' | 'error';
+
+export interface QuranDownloadEntry {
+  key: string; // `${reciterId}:${surahNumber}`
+  reciterId: string;
+  surahNumber: number;
+  filePath: string;
+  fileName: string;
+  sizeBytes: number;
+  downloadedAt: string;
 }
+
+export interface QuranDownloadProgress {
+  key: string;
+  reciterId: string;
+  surahNumber: number;
+  status: QuranDownloadStatus;
+  progress: number; // 0..100
+  sizeBytes?: number;
+  error?: string;
+}
+
+export interface QuranDownloadsSnapshot {
+  entries: QuranDownloadEntry[];
+  totalBytes: number;
+}
+
+export type TajweedRuleId =
+  | 'normal'
+  | 'madd'
+  | 'ghunnah'
+  | 'qalqalah'
+  | 'ikhfa'
+  | 'warsh_special'
+  | 'silent';
+
+export interface TajweedRuleInfo {
+  id: TajweedRuleId;
+  nameAr: string;
+  nameEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  colorDark: string;
+  colorLight: string;
+}
+
+export interface MushafAyah {
+  numberInSurah: number;
+  text: string;
+  juz?: number;
+  page?: number;
+}
+
+export interface MushafSurahData {
+  surahNumber: number;
+  nameAr: string;
+  nameEn: string;
+  narration: 'warsh';
+  source: 'local-cache' | 'online-api' | 'builtin-fallback';
+  ayahs: MushafAyah[];
+}
+
+export interface MushafSourceInfo {
+  hasBundledPdf: boolean;
+  hasImportedPdf: boolean;
+  activePdfFileName: string | null;
+  activePdfSizeBytes: number;
+  activePdfMediaUrl: string | null;
+}
+
+export interface MushafPdfExportRequest {
+  scope: 'full-mushaf' | 'surah' | 'page-range';
+  surahNumber?: number;
+  startPage?: number;
+  endPage?: number;
+}
+
+export interface MushafPdfExportResult {
+  ok: boolean;
+  canceled?: boolean;
+  savedPath?: string;
+  sizeBytes?: number;
+  modeUsed?: 'copied-local-pdf' | 'generated-warsh-pdf';
+  error?: string;
+}
+
+export type BookCategoryId = 'all' | 'hadith' | 'tafsir' | 'islamic_library';
+
+export interface IslamicBookMeta {
+  id: string;
+  category: Exclude<BookCategoryId, 'all'>;
+  titleAr: string;
+  titleEn: string;
+  authorAr: string;
+  authorEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  apiSource: 'hadith-api' | 'quran-tafseer' | 'islamhouse';
+  sourceParam: string;
+  totalSections: number;
+}
+
+export interface IslamicBookSectionItem {
+  id: string;
+  numberLabel: string;
+  titleAr?: string;
+  textAr: string;
+  reference?: string;
+  externalUrl?: string;
+}
+
+export interface IslamicBookContentResponse {
+  bookId: string;
+  sectionId: number;
+  sectionTitleAr: string;
+  sectionTitleEn: string;
+  items: IslamicBookSectionItem[];
+  source: 'online-api' | 'local-cache' | 'offline-fallback';
+  warning?: string;
+}
+
+export interface IslamicBookBookmark {
+  bookId: string;
+  sectionId: number;
+  scrollIndex: number;
+  updatedAt: string;
+  labelAr: string;
+}
+
+export interface BooksUserState {
+  bookmarks: Record<string, IslamicBookBookmark>;
+  lastReadBookId: string | null;
+  fontSize: number;
+}
+
+export interface IslamicOccasion {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  hijriDay: number;
+  hijriMonth: number;
+  hijriMonthNameAr: string;
+  hijriMonthNameEn: string;
+  hijriYear: number;
+  gregorianDateKey: string;
+  gregorianFormatted: string;
+  remainingDays: number;
+  remainingHours: number;
+  isToday: boolean;
+}
+
+export interface IstighfarPhrase {
+  id: string;
+  textAr: string;
+  transliteration: string;
+  meaningEn: string;
+  defaultTarget: number;
+  isCustom?: boolean;
+}
+
+export interface IstighfarStats {
+  activePhraseId: string;
+  targetCount: number;
+  currentCount: number;
+  todayDateKey: string;
+  todayTotal: number;
+  allTimeTotal: number;
+  byPhrase: Record<string, number>;
+  customPhrases: IstighfarPhrase[];
+  soundOnTarget: boolean;
+}
+
+export type UpdaterStateIdle = { phase: 'idle' };
 export interface UpdaterStateChecking {
   phase: 'checking';
 }
